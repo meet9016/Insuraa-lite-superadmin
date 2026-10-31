@@ -1,3 +1,6 @@
+/**
+ * Super admin settings: own profile details and platform configuration (backend API URL).
+ */
 'use client';
 
 import React from 'react';
@@ -62,7 +65,7 @@ export default function SettingsPage() {
                 <Shield className="w-4 h-4 text-primary-600" />
                 <span>Account Role</span>
               </div>
-              <p className="font-semibold text-primary-700">{user?.role}</p>
+              <p className="font-semibold text-primary-700">Super admin</p>
             </div>
 
             <div className="p-3 rounded-lg bg-slate-50 border border-slate-100">

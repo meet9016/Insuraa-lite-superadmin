@@ -1,3 +1,7 @@
+/**
+ * Left navigation for the super admin console (Dashboard, Clients, Provisioning, Atlas organizations,
+ * Plans, Users, System Health, Settings) with logout.
+ */
 'use client';
 
 import React from 'react';
@@ -8,10 +12,13 @@ import {
   Users,
   Building2,
   Server,
+  CreditCard,
   Settings,
   LogOut,
   Shield,
   ChevronRight,
+  Cog,
+  Cloud,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { cn } from '@/lib/utils';
@@ -23,8 +30,11 @@ export interface SidebarProps {
 
 const navItems = [
   { name: 'Dashboard', href: '/', icon: LayoutDashboard },
-  { name: 'Users & Admins', href: '/users', icon: Users },
-  { name: 'Customers', href: '/customers', icon: Building2 },
+  { name: 'Clients', href: '/tenants', icon: Building2 },
+  { name: 'Provisioning', href: '/provisioning', icon: Cog },
+  { name: 'Atlas organizations', href: '/atlas', icon: Cloud },
+  { name: 'Plans', href: '/plans', icon: CreditCard },
+  { name: 'Users', href: '/users', icon: Users },
   { name: 'System Health', href: '/system', icon: Server },
   { name: 'Settings', href: '/settings', icon: Settings },
 ];

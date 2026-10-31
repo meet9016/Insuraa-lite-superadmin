@@ -1,3 +1,6 @@
+/**
+ * Layout for logged-in super admin pages: redirects to /login when not authenticated and renders Sidebar and Header.
+ */
 'use client';
 
 import React, { useState, useEffect } from 'react';

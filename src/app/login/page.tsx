@@ -1,3 +1,7 @@
+/**
+ * Super admin login page: email/password form that calls AuthContext.login()
+ * (POST /v1/platform/auth/login). Client users are refused by the backend.
+ */
 'use client';
 
 import React, { useState } from 'react';
@@ -29,11 +33,6 @@ export default function LoginPage() {
     } finally {
       setIsLoading(false);
     }
-  };
-
-  const handleQuickDemo = () => {
-    setEmail('superadmin@insuraa.com');
-    setPassword('password123');
   };
 
   return (
@@ -83,20 +82,6 @@ export default function LoginPage() {
           </Button>
         </form>
 
-        {/* Demo Credentials Box */}
-        <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-600 flex items-center justify-between">
-          <div>
-            <p className="font-semibold text-slate-800">Demo Super Admin</p>
-            <p className="text-[11px] text-slate-500">superadmin@insuraa.com / password123</p>
-          </div>
-          <button
-            type="button"
-            onClick={handleQuickDemo}
-            className="text-xs font-semibold text-primary-600 hover:text-primary-700 hover:underline cursor-pointer"
-          >
-            Auto-fill
-          </button>
-        </div>
       </div>
     </div>
   );

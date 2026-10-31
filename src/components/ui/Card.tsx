@@ -1,3 +1,6 @@
+/**
+ * Card layout primitives: Card, CardHeader, CardContent.
+ */
 import React, { HTMLAttributes } from 'react';
 import { cn } from '@/lib/utils';
 

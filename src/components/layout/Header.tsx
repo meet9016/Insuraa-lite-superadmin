@@ -1,3 +1,6 @@
+/**
+ * Top bar for the super admin console: mobile menu toggle, "Super Admin Console" label and the current admin's name.
+ */
 'use client';
 
 import React from 'react';

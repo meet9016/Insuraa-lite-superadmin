@@ -1,3 +1,6 @@
+/**
+ * Modal dialog with title, close button, Escape-to-close and backdrop.
+ */
 import React, { useEffect } from 'react';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';

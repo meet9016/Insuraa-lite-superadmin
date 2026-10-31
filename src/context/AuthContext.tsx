@@ -1,8 +1,16 @@
+/**
+ * Auth state for the super admin panel (AuthProvider + useAuth).
+ *
+ * Logs in through /v1/platform/auth/login (platform-scoped token; tenant users are refused). The
+ * access token is kept per tab (lib/api.ts) and the refresh token only in an httpOnly cookie, so a
+ * new tab restores the session silently through the cookie. Restores the profile with
+ * /v1/platform/auth/me (which returns { user }), and logs out this device.
+ */
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import api from '@/lib/api';
+import api, { USER_KEY, clearSession, getToken, refreshWithCookie, saveToken } from '@/lib/api';
 import { User } from '@/types';
 
 interface AuthContextType {
@@ -21,55 +29,49 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
+  const loadMe = async () => {
+    const res = await api.get('/v1/platform/auth/me');
+    const me: User = res.data.data.user;
+    setUser(me);
+    window.sessionStorage.setItem(USER_KEY, JSON.stringify(me));
+  };
+
   useEffect(() => {
     const initAuth = async () => {
       try {
-        const storedToken = localStorage.getItem('insuraa_superadmin_token');
-        const storedUser = localStorage.getItem('insuraa_superadmin_user');
-
-        if (storedToken && storedUser) {
-          setUser(JSON.parse(storedUser));
-          try {
-            const res = await api.get('/v1/super-admin/auth/me');
-            if (res.data.success && res.data.data) {
-              setUser(res.data.data);
-              localStorage.setItem('insuraa_superadmin_user', JSON.stringify(res.data.data));
-            }
-          } catch {
-            localStorage.removeItem('insuraa_superadmin_token');
-            localStorage.removeItem('insuraa_superadmin_user');
-            setUser(null);
-          }
+        if (!getToken()) {
+          // New tab: try the refresh cookie.
+          if (!(await refreshWithCookie())) return;
         }
-      } catch (err) {
-        console.error('Failed to restore super admin auth session:', err);
+        const storedUser = window.sessionStorage.getItem(USER_KEY);
+        if (storedUser) setUser(JSON.parse(storedUser));
+        await loadMe();
+      } catch {
+        clearSession();
+        setUser(null);
       } finally {
         setLoading(false);
       }
     };
-
     initAuth();
   }, []);
 
   const login = async (email: string, password: string) => {
-    const response = await api.post('/v1/super-admin/auth/login', { email, password });
+    const response = await api.post('/v1/platform/auth/login', { email, password });
     const { user: loggedInUser, tokens } = response.data.data;
-
-    localStorage.setItem('insuraa_superadmin_token', tokens.accessToken);
-    localStorage.setItem('insuraa_superadmin_user', JSON.stringify(loggedInUser));
-
+    saveToken(tokens.accessToken);
+    window.sessionStorage.setItem(USER_KEY, JSON.stringify(loggedInUser));
     setUser(loggedInUser);
     router.push('/');
   };
 
   const logout = async () => {
     try {
-      await api.post('/v1/super-admin/auth/logout');
+      await api.post('/v1/platform/auth/logout', {}, { headers: { 'X-CSRF-Protection': '1' } });
     } catch {
       // Ignore network errors on logout
     } finally {
-      localStorage.removeItem('insuraa_superadmin_token');
-      localStorage.removeItem('insuraa_superadmin_user');
+      clearSession();
       setUser(null);
       router.push('/login');
     }
@@ -77,36 +79,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const refreshUser = async () => {
     try {
-      const res = await api.get('/v1/super-admin/auth/me');
-      if (res.data.success && res.data.data) {
-        setUser(res.data.data);
-        localStorage.setItem('insuraa_superadmin_user', JSON.stringify(res.data.data));
-      }
+      await loadMe();
     } catch {
-      // Ignore
+      // Ignore; the API client handles expired sessions.
     }
   };
 
-  return (
-    <AuthContext.Provider
-      value={{
-        user,
-        loading,
-        login,
-        logout,
-        refreshUser,
-        isAuthenticated: !!user,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={{ user, loading, login, logout, refreshUser, isAuthenticated: !!user }}>{children}</AuthContext.Provider>;
 };
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
+  if (!context) throw new Error('useAuth must be used within an AuthProvider');
   return context;
 };

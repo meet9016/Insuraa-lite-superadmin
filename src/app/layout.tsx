@@ -1,3 +1,6 @@
+/**
+ * Root layout for the super admin panel: page metadata ("Super Admin Portal"), global CSS and the AuthProvider.
+ */
 import type { Metadata } from 'next';
 import './globals.css';
 import { AuthProvider } from '@/context/AuthContext';

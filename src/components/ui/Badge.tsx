@@ -1,3 +1,6 @@
+/**
+ * Badge: small coloured label with variants.
+ */
 import React from 'react';
 import { cn } from '@/lib/utils';
 

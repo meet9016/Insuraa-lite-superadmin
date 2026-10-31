@@ -1,3 +1,7 @@
+/**
+ * System health page (GET /v1/platform/system): server, memory and database information
+ * with per-collection document counts.
+ */
 'use client';
 
 import React, { useEffect, useState } from 'react';
@@ -22,7 +26,7 @@ export default function SystemPage() {
   const fetchSystemInfo = async () => {
     try {
       setLoading(true);
-      const res = await api.get('/v1/super-admin/system/info');
+      const res = await api.get('/v1/platform/system');
       if (res.data.success) {
         setSystemInfo(res.data.data);
       }
@@ -90,10 +94,6 @@ export default function SystemPage() {
               <span className="text-slate-500">Platform</span>
               <span className="font-semibold text-slate-900">{systemInfo?.server.platform}</span>
             </div>
-            <div className="flex justify-between py-1 border-b border-slate-100">
-              <span className="text-slate-500">PID</span>
-              <span className="font-semibold text-slate-900">{systemInfo?.server.pid}</span>
-            </div>
             <div className="flex justify-between py-1">
               <span className="text-slate-500">Uptime</span>
               <span className="font-semibold text-slate-900">{formatUptime(systemInfo?.server.uptimeSeconds)}</span>
@@ -108,24 +108,18 @@ export default function SystemPage() {
               <Database className="w-5 h-5 text-emerald-600" />
               <h3 className="text-base font-semibold text-slate-900">MongoDB</h3>
             </div>
-            <Badge variant="success">Connected</Badge>
+            <Badge variant={systemInfo?.database.status === 'Connected' ? 'success' : 'danger'}>{systemInfo?.database.status || '—'}</Badge>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
             <div className="flex justify-between py-1 border-b border-slate-100">
               <span className="text-slate-500">Database Name</span>
-              <span className="font-semibold text-slate-900">{systemInfo?.database.name || 'insuraa-lite'}</span>
-            </div>
-            <div className="flex justify-between py-1 border-b border-slate-100">
-              <span className="text-slate-500">Host</span>
-              <span className="font-semibold text-slate-900">{systemInfo?.database.host || 'localhost'}</span>
-            </div>
-            <div className="flex justify-between py-1 border-b border-slate-100">
-              <span className="text-slate-500">Port</span>
-              <span className="font-semibold text-slate-900">{systemInfo?.database.port || 27017}</span>
+              <span className="font-semibold text-slate-900">{systemInfo?.database.name || '—'}</span>
             </div>
             <div className="flex justify-between py-1">
               <span className="text-slate-500">Status</span>
-              <span className="font-semibold text-emerald-600">Online</span>
+              <span className={systemInfo?.database.status === 'Connected' ? 'font-semibold text-emerald-600' : 'font-semibold text-rose-600'}>
+                {systemInfo?.database.status || '—'}
+              </span>
             </div>
           </CardContent>
         </Card>
@@ -141,15 +135,15 @@ export default function SystemPage() {
           <CardContent className="space-y-3 text-sm">
             <div className="flex justify-between py-1 border-b border-slate-100">
               <span className="text-slate-500">Heap Used</span>
-              <span className="font-semibold text-primary-600">{systemInfo?.memory.heapUsedMb ?? 0} MB</span>
+              <span className="font-semibold text-primary-600">{systemInfo?.memoryMb.heapUsed ?? 0} MB</span>
             </div>
             <div className="flex justify-between py-1 border-b border-slate-100">
               <span className="text-slate-500">Heap Total</span>
-              <span className="font-semibold text-slate-900">{systemInfo?.memory.heapTotalMb ?? 0} MB</span>
+              <span className="font-semibold text-slate-900">{systemInfo?.memoryMb.heapTotal ?? 0} MB</span>
             </div>
             <div className="flex justify-between py-1">
               <span className="text-slate-500">RSS</span>
-              <span className="font-semibold text-slate-900">{systemInfo?.memory.rssMb ?? 0} MB</span>
+              <span className="font-semibold text-slate-900">{systemInfo?.memoryMb.rss ?? 0} MB</span>
             </div>
           </CardContent>
         </Card>

@@ -1,3 +1,6 @@
+/**
+ * Text input with label and inline error message, forwarding its ref.
+ */
 import React, { InputHTMLAttributes, forwardRef } from 'react';
 import { cn } from '@/lib/utils';
 
