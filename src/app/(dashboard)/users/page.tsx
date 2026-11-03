@@ -80,7 +80,7 @@ export default function UsersPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 flex items-center space-x-2">
+        <h1 className="text-[26px] sm:text-[28px] font-semibold tracking-tight text-slate-900 flex items-center space-x-2">
           <Users className="w-6 h-6 text-primary-600" />
           <span>Users</span>
         </h1>
@@ -98,15 +98,15 @@ export default function UsersPage() {
               setSearch(e.target.value);
               setPage(1);
             }}
-            className="w-full rounded-lg border border-slate-200 bg-white pl-9 pr-4 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20"
+            className="w-full rounded-xl border border-slate-900/[0.12] bg-white pl-9 pr-4 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20"
           />
         </div>
       </Card>
 
       <Card>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-t-card">
           <table className="w-full text-left text-sm text-slate-600">
-            <thead className="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500 font-semibold border-b border-slate-200">
+            <thead className="bg-slate-100/70 text-slate-500 font-semibold text-[13px] border-b border-slate-900/[0.06]">
               <tr>
                 <th className="px-5 py-3.5">Name</th>
                 <th className="px-5 py-3.5">Email</th>
@@ -118,7 +118,7 @@ export default function UsersPage() {
                 <th className="px-5 py-3.5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-900/[0.06]">
               {loading ? (
                 <tr><td colSpan={8} className="px-5 py-12 text-center text-xs text-slate-400"><RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-primary-600" />Loading users...</td></tr>
               ) : users.length === 0 ? (
@@ -127,10 +127,10 @@ export default function UsersPage() {
                 users.map((u) => {
                   const isSelf = u._id === me?._id;
                   return (
-                    <tr key={u._id} className="hover:bg-slate-50 transition-colors">
+                    <tr key={u._id} className="hover:bg-slate-100/60 transition-colors">
                       <td className="px-5 py-3.5 font-medium text-slate-900">
                         {u.name}
-                        {isSelf && <span className="ml-1.5 text-[10px] font-bold text-primary-700 bg-primary-50 px-1.5 py-0.5 rounded">You</span>}
+                        {isSelf && <span className="ml-1.5 text-[12px] font-bold text-primary-700 bg-primary-50 px-1.5 py-0.5 rounded">You</span>}
                       </td>
                       <td className="px-5 py-3.5 text-xs text-slate-500">{u.email}</td>
                       <td className="px-5 py-3.5"><Badge variant={u.isSuperAdmin ? 'primary' : 'neutral'}>{u.isSuperAdmin ? 'Super admin' : 'Client user'}</Badge></td>
@@ -165,7 +165,7 @@ export default function UsersPage() {
           </table>
         </div>
         {totalPages > 1 && (
-          <div className="p-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+          <div className="p-4 border-t border-slate-900/[0.06] flex items-center justify-between text-xs text-slate-500">
             <span>Page {page} of {totalPages}</span>
             <div className="flex items-center space-x-2">
               <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Previous</Button>
@@ -177,9 +177,9 @@ export default function UsersPage() {
 
       <Modal isOpen={!!resetFor} onClose={() => setResetFor(null)} title={`Reset password for ${resetFor?.name ?? 'user'}`} description="Sends a one-time reset link to the user's email.">
         <form onSubmit={resetPassword} className="space-y-4">
-          {error && <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs">{error}</div>}
+          {error && <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">{error}</div>}
           <p className="text-xs text-slate-600">{resetFor?.email} will receive a link to choose a new password. When they use it, they are signed out of every device.</p>
-          <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <div className="flex justify-end gap-2 pt-3 border-t border-slate-900/[0.06]">
             <Button type="button" variant="outline" onClick={() => setResetFor(null)}>Cancel</Button>
             <Button type="submit" isLoading={saving}>Send reset link</Button>
           </div>

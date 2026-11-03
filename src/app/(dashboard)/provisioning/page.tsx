@@ -74,16 +74,16 @@ export default function ProvisioningPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2"><Cog className="w-6 h-6 text-primary-600" />Provisioning</h1>
+        <h1 className="text-[26px] sm:text-[28px] font-semibold tracking-tight text-slate-900 flex items-center gap-2"><Cog className="w-6 h-6 text-primary-600" />Provisioning</h1>
         <p className="text-xs text-slate-500 mt-1">Each client gets its own Atlas project and free M0 cluster. Paid tiers are never created automatically.</p>
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <button onClick={() => { setStatus(''); setPage(1); }} className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${status === '' ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-slate-600 border-slate-200'}`}>
+        <button onClick={() => { setStatus(''); setPage(1); }} className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border ${status === '' ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-slate-600 border-slate-900/[0.1] hover:bg-slate-100'}`}>
           All ({Object.values(counts).reduce((a, b) => a + b, 0)})
         </button>
         {STATUSES.map((s) => (
-          <button key={s} onClick={() => { setStatus(s); setPage(1); }} className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${status === s ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-slate-600 border-slate-200'}`}>
+          <button key={s} onClick={() => { setStatus(s); setPage(1); }} className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border ${status === s ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-slate-600 border-slate-900/[0.1] hover:bg-slate-100'}`}>
             {s.replace(/_/g, ' ')} ({counts[s] ?? 0})
           </button>
         ))}
@@ -91,31 +91,31 @@ export default function ProvisioningPage() {
 
       <div className="relative max-w-sm">
         <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-        <input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search by client name" className="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500" />
+        <input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search by client name" className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-900/[0.12] rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500" />
       </div>
 
-      {error && <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs">{error}</div>}
-      {notice && <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs">{notice}</div>}
+      {error && <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">{error}</div>}
+      {notice && <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs">{notice}</div>}
 
       <Card>
-        <CardContent className="p-0 overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 text-[11px] uppercase text-slate-500">
+        <CardContent className="p-0 overflow-x-auto rounded-card">
+          <table className="w-full text-left text-[13px] [&_th]:py-3 [&_th]:pr-4 [&_td]:py-3 [&_td]:pr-4">
+            <thead className="bg-slate-100/70 text-slate-500 font-semibold text-[13px] border-b border-slate-900/[0.06]">
               <tr><th className="px-5 py-2.5">Client</th><th>Status</th><th>Step</th><th>Attempts</th><th>Error</th><th>Next retry</th><th>Updated</th><th /></tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-900/[0.06]">
               {jobs.length === 0 ? (
                 <tr><td colSpan={8} className="px-5 py-8 text-center text-slate-400">No provisioning jobs.</td></tr>
               ) : (
                 jobs.map((j) => (
                   <tr key={j.id}>
                     <td className="px-5 py-2.5 font-medium"><Link href={`/tenants/${j.tenantId}`} className="text-primary-700 hover:underline">{j.tenantName ?? j.tenantId}</Link></td>
-                    <td><Badge variant={workspaceVariant(j.status)}>{j.status.replace(/_/g, ' ')}</Badge>{j.leased && <span className="ml-1 text-[10px] text-slate-400">running</span>}<CleanupStatus job={j} /></td>
+                    <td><Badge variant={workspaceVariant(j.status)}>{j.status.replace(/_/g, ' ')}</Badge>{j.leased && <span className="ml-1 text-[12px] text-slate-400">running</span>}<CleanupStatus job={j} /></td>
                     <td>{j.currentStep ? `${j.stepNumber}/${j.totalSteps} ${j.currentStep}` : '—'}</td>
                     <td>{j.attempts}/{j.maxAttempts}</td>
                     <td className="text-rose-600">
                       {j.errorCode ?? '—'}
-                      {j.atlasError && <div className="text-[11px] text-slate-500">Atlas {j.atlasError.status ?? ''} {j.atlasError.code ?? ''}{j.atlasError.operation ? ` · ${j.atlasError.operation}` : ''}</div>}
+                      {j.atlasError && <div className="text-[12px] text-slate-500">Atlas {j.atlasError.status ?? ''} {j.atlasError.code ?? ''}{j.atlasError.operation ? ` · ${j.atlasError.operation}` : ''}</div>}
                     </td>
                     <td>{j.nextRetryAt ? formatDateTime(j.nextRetryAt) : '—'}</td>
                     <td>{formatDateTime(j.updatedAt)}</td>

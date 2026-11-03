@@ -26,7 +26,7 @@ Production build: `npm run build && npm start` (port 3004).
 | --- | --- |
 | `/login`, `/reset-password` | Super Admin sign-in and password reset |
 | `/` | Dashboard: clients per lifecycle state (each links to the filtered list) and revenue (MRR) |
-| `/tenants` | Clients: filter by lifecycle state, trial days left, policies and AI credits used; add a client (company, owner email, trial days 1–90, counted from when its workspace is ready) |
+| `/tenants` | Clients: search (also from the top bar), filter by lifecycle state, trial days left, policies and AI credits used; add a client (company, owner email, trial days 1–90, counted from when its workspace is ready) |
 | `/tenants/[id]` | One client (see below) |
 | `/provisioning` | All provisioning jobs |
 | `/atlas` | The configured Atlas organization and its project capacity |
@@ -53,18 +53,23 @@ Production build: `npm run build && npm start` (port 3004).
 
 ## Project structure
 
+The look matches the client app (`Insuraa-lite-frontend`): `src/app/globals.css` and
+`tailwind.config.ts` are the same design tokens (warm neutrals, teal accent, light and dark), and
+the UI components, sidebar and top bar follow the same design. Pages use the full window width.
+
 ```
 src/
   app/
     login/, reset-password/
     (dashboard)/     dashboard, tenants (+ [id]), provisioning, atlas, plans, users, system, settings
   components/
-    layout/          Sidebar, Header
+    layout/          Sidebar, Header, ThemeSwitch (light / dark / system)
     tenants/         LifecycleCard (lifecycle, deletion, audit trail), TenantOperations (infrastructure, jobs, members), CleanupStatus
     ui/              Button, Card, Input, Badge, Modal, ...
   context/AuthContext.tsx   Super Admin session
   lib/api.ts         Axios client (access token in sessionStorage, refresh token in an httpOnly cookie)
   lib/utils.ts       formatting, state labels and colors
+  lib/theme.ts, themeBoot.ts  theme choice (saved in this browser, applied before first paint)
   types/index.ts     shared types
 ```
 

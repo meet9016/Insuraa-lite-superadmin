@@ -1,6 +1,6 @@
 /**
- * Clients (tenants) list for the super admin: search, lifecycle-state filter (also from
- * ?state=, e.g. the dashboard's links) and paging over
+ * Clients (tenants) list for the super admin: search (also from ?search=, the top bar's search),
+ * lifecycle-state filter (also from ?state=, e.g. the dashboard's links) and paging over
  * GET /v1/platform/tenants, with each client's workspace (infrastructure) status, and an
  * "Add Client" form (POST /v1/platform/tenants). Creating a client invites its owner by email
  * (the owner chooses their own password; no password is set or shown here) and, when
@@ -8,8 +8,9 @@
  */
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { Building2, Plus, Search, RefreshCw, CheckCircle } from 'lucide-react';
 import api, { getErrorMessage } from '@/lib/api';
 import { LIFECYCLE_STATES, Tenant } from '@/types';
@@ -18,7 +19,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
-import { formatDate, stateLabel, tenantStatusVariant, workspaceVariant } from '@/lib/utils';
+import { formatDate, stateLabel, tenantStatusVariant, workspaceLabel, workspaceVariant } from '@/lib/utils';
 
 const emptyForm = { companyName: '', phone: '', gstNumber: '', ownerName: '', ownerEmail: '', trialDays: '7' };
 
@@ -31,16 +32,29 @@ interface Created {
 }
 
 export default function TenantsPage() {
+  return (
+    <Suspense fallback={null}>
+      <TenantsList />
+    </Suspense>
+  );
+}
+
+function TenantsList() {
   const [tenants, setTenants] = useState<Tenant[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
-  // A link like /tenants?state=CLEANUP_ELIGIBLE opens the list already filtered.
-  useEffect(() => {
-    const fromUrl = new URLSearchParams(window.location.search).get('state');
-    if (fromUrl) setStatus(fromUrl);
-  }, []);
   const [page, setPage] = useState(1);
+  // A link like /tenants?state=CLEANUP_ELIGIBLE or the top bar's /tenants?search=shah opens the list
+  // already filtered (also when the Clients page is already open).
+  const params = useSearchParams();
+  const urlState = params.get('state') ?? '';
+  const urlSearch = params.get('search') ?? '';
+  useEffect(() => {
+    setStatus(urlState);
+    setSearch(urlSearch);
+    setPage(1);
+  }, [urlState, urlSearch]);
   const [totalPages, setTotalPages] = useState(1);
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -99,7 +113,7 @@ export default function TenantsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 flex items-center space-x-2">
+          <h1 className="text-[26px] sm:text-[28px] font-semibold tracking-tight text-slate-900 flex items-center space-x-2">
             <Building2 className="w-6 h-6 text-primary-600" />
             <span>Clients</span>
           </h1>
@@ -129,7 +143,7 @@ export default function TenantsPage() {
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              className="w-full rounded-lg border border-slate-200 bg-white pl-9 pr-4 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20"
+              className="w-full rounded-xl border border-slate-900/[0.12] bg-white pl-9 pr-4 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20"
             />
           </div>
           <select
@@ -139,7 +153,7 @@ export default function TenantsPage() {
               setStatus(e.target.value);
               setPage(1);
             }}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 focus:border-primary-500 focus:outline-none"
+            className="rounded-xl border border-slate-900/[0.12] bg-white px-3 py-2 text-xs text-slate-700 focus:border-primary-500 focus:outline-none"
           >
             <option value="">All states</option>
             {LIFECYCLE_STATES.map((s) => (
@@ -150,9 +164,9 @@ export default function TenantsPage() {
       </Card>
 
       <Card>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-t-card">
           <table className="w-full text-left text-sm text-slate-600">
-            <thead className="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500 font-semibold border-b border-slate-200">
+            <thead className="bg-slate-100/70 text-slate-500 font-semibold text-[13px] border-b border-slate-900/[0.06]">
               <tr>
                 <th className="px-5 py-3.5">Company</th>
                 <th className="px-5 py-3.5">Owner</th>
@@ -165,7 +179,7 @@ export default function TenantsPage() {
                 <th className="px-5 py-3.5">Created</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-900/[0.06]">
               {loading ? (
                 <tr>
                   <td colSpan={9} className="px-5 py-12 text-center text-xs text-slate-400">
@@ -179,12 +193,12 @@ export default function TenantsPage() {
                 </tr>
               ) : (
                 tenants.map((t) => (
-                  <tr key={t._id} className="hover:bg-slate-50 transition-colors">
+                  <tr key={t._id} className="hover:bg-slate-100/60 transition-colors">
                     <td className="px-5 py-3.5">
                       <Link href={`/tenants/${t._id}`} className="font-medium text-slate-900 hover:text-primary-600">
                         {t.name}
                       </Link>
-                      <p className="text-[11px] text-slate-400">{t.slug}{t.origin === 'registration' ? ' · self-registered' : ''}</p>
+                      <p className="text-[12px] text-slate-400">{t.slug}{t.origin === 'registration' ? ' · self-registered' : ''}</p>
                     </td>
                     <td className="px-5 py-3.5 text-xs">
                       {ownerOf(t) ? (
@@ -198,15 +212,15 @@ export default function TenantsPage() {
                     </td>
                     <td className="px-5 py-3.5">
                       <Badge variant={tenantStatusVariant(t.lifecycleState)}>{stateLabel(t.lifecycleState)}</Badge>
-                      {t.lifecycleState === 'TRIAL_EXPIRED' && t.retentionEndsAt && <p className="text-[10px] text-slate-400 mt-0.5">data kept until {formatDate(t.retentionEndsAt)}</p>}
+                      {t.lifecycleState === 'TRIAL_EXPIRED' && t.retentionEndsAt && <p className="text-[12px] text-slate-400 mt-0.5">data kept until {formatDate(t.retentionEndsAt)}</p>}
                     </td>
                     <td className="px-5 py-3.5">
-                      <Badge variant={workspaceVariant(t.workspaceStatus)}>{(t.workspaceStatus ?? 'LEGACY_SHARED').replace(/_/g, ' ').toLowerCase()}</Badge>
+                      <Badge variant={workspaceVariant(t.workspaceStatus)}>{workspaceLabel(t.workspaceStatus)}</Badge>
                     </td>
                     <td className="px-5 py-3.5 text-xs">{planOf(t)}</td>
                     <td className="px-5 py-3.5 text-xs">
                       {t.trialEndsAt ? formatDate(t.trialEndsAt) : 'Starts when ready'}
-                      {t.trialDaysLeft !== null && t.trialDaysLeft !== undefined && <p className="text-[10px] text-slate-400">{t.trialDaysLeft} day(s) left</p>}
+                      {t.trialDaysLeft !== null && t.trialDaysLeft !== undefined && <p className="text-[12px] text-slate-400">{t.trialDaysLeft} day(s) left</p>}
                     </td>
                     <td className="px-5 py-3.5 text-xs">
                       {t.entitlements ? `${t.entitlements.policies.used}/${t.entitlements.policies.assigned ?? '∞'} · ${t.entitlements.aiCredits.used}/${t.entitlements.aiCredits.assigned ?? '∞'}` : '—'}
@@ -222,7 +236,7 @@ export default function TenantsPage() {
           </table>
         </div>
         {totalPages > 1 && (
-          <div className="p-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+          <div className="p-4 border-t border-slate-900/[0.06] flex items-center justify-between text-xs text-slate-500">
             <span>Page {page} of {totalPages}</span>
             <div className="flex items-center space-x-2">
               <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Previous</Button>
@@ -234,21 +248,21 @@ export default function TenantsPage() {
 
       <Modal isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} title="Add Client" description="Creates the company and invites its owner by email." maxWidth="lg">
         <form onSubmit={handleCreate} className="space-y-4">
-          {error && <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs">{error}</div>}
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Company</p>
+          {error && <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">{error}</div>}
+          <p className="text-xs font-semibold text-slate-500">Company</p>
           <Input label="Company name" required minLength={2} value={form.companyName} onChange={(e) => setForm({ ...form, companyName: e.target.value })} placeholder="e.g. Shah Insurance Brokers" />
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <Input label="Company phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="Optional" />
             <Input label="GST number" value={form.gstNumber} onChange={(e) => setForm({ ...form, gstNumber: e.target.value })} placeholder="Optional" />
             <Input label="Trial days (1-90, starts when the workspace is ready)" type="number" min={1} max={90} required value={form.trialDays} onChange={(e) => setForm({ ...form, trialDays: e.target.value })} />
           </div>
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 pt-2">Owner</p>
+          <p className="text-xs font-semibold text-slate-500 pt-2">Owner</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Input label="Owner email" type="email" required value={form.ownerEmail} onChange={(e) => setForm({ ...form, ownerEmail: e.target.value })} />
             <Input label="Owner name" value={form.ownerName} onChange={(e) => setForm({ ...form, ownerName: e.target.value })} placeholder="Optional" />
           </div>
-          <p className="text-[11px] text-slate-500">The owner receives an invitation email and sets their own password (or uses their existing Insuraa login). No password is set here.</p>
-          <div className="flex items-center justify-end space-x-2 pt-3 border-t border-slate-100">
+          <p className="text-[12px] text-slate-500">The owner receives an invitation email and sets their own password (or uses their existing Insuraa login). No password is set here.</p>
+          <div className="flex items-center justify-end space-x-2 pt-3 border-t border-slate-900/[0.06]">
             <Button type="button" variant="outline" onClick={() => setIsCreateOpen(false)}>Cancel</Button>
             <Button type="submit" isLoading={saving}>Create Client</Button>
           </div>
@@ -258,7 +272,7 @@ export default function TenantsPage() {
       <Modal isOpen={!!created} onClose={() => setCreated(null)} title="Client created" description="The owner has been invited.">
         {created && (
           <div className="space-y-4 text-sm">
-            <div className="flex items-start gap-2 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs">
+            <div className="flex items-start gap-2 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs">
               <CheckCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>
                 <strong>{created.companyName}</strong> was created. An invitation was {created.emailStatus === 'SENT' ? 'emailed' : 'prepared (email delivery is not configured or failed: resend it from the client page)'} to <strong data-testid="created-email">{created.email}</strong>.
@@ -269,7 +283,7 @@ export default function TenantsPage() {
                 ? 'Its own database is being prepared now. Track progress on the client page or the Provisioning page; the free trial starts when the workspace is ready.'
                 : 'Provisioning is turned off: the client uses the shared database and its trial has started.'}
             </p>
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-900/[0.06]">
               <Link href={`/tenants/${created.tenantId}`}><Button variant="outline">Open client</Button></Link>
               <Button onClick={() => setCreated(null)}>Done</Button>
             </div>

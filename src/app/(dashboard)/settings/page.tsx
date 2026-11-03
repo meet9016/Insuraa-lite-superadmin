@@ -1,108 +1,66 @@
 /**
- * Super admin settings: own profile details and platform configuration (backend API URL).
+ * Super admin settings: own account details, the theme, and which backend this panel talks to.
  */
 'use client';
 
 import React from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { User, Mail, Shield, Calendar, Globe } from 'lucide-react';
+import { Settings } from 'lucide-react';
 import { Card, CardHeader, CardContent } from '@/components/ui/Card';
-import { Badge } from '@/components/ui/Badge';
+import { ThemeSwitch } from '@/components/layout/ThemeSwitch';
 import { formatDate } from '@/lib/utils';
+
+const Row = ({ label, children }: { label: string; children: React.ReactNode }) => (
+  <div className="flex items-center justify-between gap-4 py-3 text-[13.5px]">
+    <span className="text-slate-500">{label}</span>
+    <span className="font-semibold text-slate-900 text-right break-all">{children}</span>
+  </div>
+);
 
 export default function SettingsPage() {
   const { user } = useAuth();
 
   return (
-    <div className="space-y-6 max-w-4xl">
-      {/* Top Header */}
+    <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 flex items-center space-x-2">
-          <Shield className="w-6 h-6 text-primary-600" />
-          <span>Super Admin Settings</span>
+        <h1 className="text-[26px] sm:text-[28px] font-semibold tracking-tight text-slate-900 flex items-center gap-2.5">
+          <Settings className="w-6 h-6 text-primary-600" />
+          <span>Settings</span>
         </h1>
-        <p className="text-xs text-slate-500 mt-1">
-          Super administrator account details and platform configuration.
-        </p>
+        <p className="text-xs text-slate-500 mt-1">Your super admin account and this panel.</p>
       </div>
 
-      {/* Profile Card */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-full bg-primary-600 text-white font-bold flex items-center justify-center">
-              {user?.name?.charAt(0) || 'S'}
-            </div>
-            <div>
-              <div className="flex items-center space-x-2">
-                <h3 className="text-base font-semibold text-slate-900">{user?.name}</h3>
-                <Badge variant="primary">SUPER_ADMIN</Badge>
-              </div>
-              <p className="text-xs text-slate-500">{user?.email}</p>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-            <div className="p-3 rounded-lg bg-slate-50 border border-slate-100">
-              <div className="flex items-center space-x-2 text-xs font-semibold text-slate-500 mb-1">
-                <User className="w-4 h-4 text-primary-600" />
-                <span>Full Name</span>
-              </div>
-              <p className="font-semibold text-slate-900">{user?.name}</p>
-            </div>
-
-            <div className="p-3 rounded-lg bg-slate-50 border border-slate-100">
-              <div className="flex items-center space-x-2 text-xs font-semibold text-slate-500 mb-1">
-                <Mail className="w-4 h-4 text-primary-600" />
-                <span>Email Address</span>
-              </div>
-              <p className="font-semibold text-slate-900">{user?.email}</p>
-            </div>
-
-            <div className="p-3 rounded-lg bg-slate-50 border border-slate-100">
-              <div className="flex items-center space-x-2 text-xs font-semibold text-slate-500 mb-1">
-                <Shield className="w-4 h-4 text-primary-600" />
-                <span>Account Role</span>
-              </div>
-              <p className="font-semibold text-primary-700">Super admin</p>
-            </div>
-
-            <div className="p-3 rounded-lg bg-slate-50 border border-slate-100">
-              <div className="flex items-center space-x-2 text-xs font-semibold text-slate-500 mb-1">
-                <Calendar className="w-4 h-4 text-primary-600" />
-                <span>Member Since</span>
-              </div>
-              <p className="font-semibold text-slate-900">{formatDate(user?.createdAt)}</p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Platform Info */}
-      <Card>
-        <CardHeader>
-          <h3 className="text-base font-semibold text-slate-900">Platform Configuration</h3>
-        </CardHeader>
-        <CardContent className="space-y-3 text-sm">
-          <div className="flex items-center justify-between py-2 border-b border-slate-100">
-            <div className="flex items-center space-x-2 text-slate-600">
-              <Globe className="w-4 h-4 text-primary-600" />
-              <span>Backend API URL</span>
-            </div>
-            <code className="text-xs bg-slate-100 px-2 py-1 rounded text-slate-800 font-mono">
-              {process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api'}
-            </code>
-          </div>
-
-          <div className="flex items-center justify-between py-2">
-            <span className="text-slate-600">Application Stack</span>
-            <span className="text-xs font-semibold text-slate-800">
-              Next.js 15 • TypeScript • Tailwind CSS • MongoDB
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <Card>
+          <CardHeader>
+            <span className="flex items-center gap-3">
+              <span className="w-10 h-10 rounded-full bg-tile-1 text-slate-900 font-bold text-[14px] flex items-center justify-center">{user?.name?.charAt(0).toUpperCase() || 'S'}</span>
+              <span>Account</span>
             </span>
-          </div>
-        </CardContent>
-      </Card>
+          </CardHeader>
+          <CardContent className="py-1 divide-y divide-slate-900/[0.06]">
+            <Row label="Name">{user?.name ?? '—'}</Row>
+            <Row label="Email">{user?.email ?? '—'}</Row>
+            <Row label="Role">Super admin</Row>
+            <Row label="Member since">{formatDate(user?.createdAt)}</Row>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>Panel</CardHeader>
+          <CardContent className="py-1 divide-y divide-slate-900/[0.06]">
+            <div className="py-3 space-y-2">
+              <p className="text-[13.5px] text-slate-500">Theme</p>
+              <div className="max-w-sm">
+                <ThemeSwitch />
+              </div>
+            </div>
+            <Row label="Backend API">
+              <code className="text-xs bg-slate-100 px-2 py-1 rounded-md text-slate-800 font-mono">{process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api'}</code>
+            </Row>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

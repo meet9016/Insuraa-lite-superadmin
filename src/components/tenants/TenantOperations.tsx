@@ -1,7 +1,7 @@
 /**
  * Super Admin operations on one client, shown on the client page:
  * - Infrastructure: workspace status, Atlas organization / project / M0 cluster references,
- *   database name and user (never passwords or connection strings), data-migration status.
+ *   database name and user (never passwords or connection strings), data-migration status explained in plain words (MigrationNote).
  * - Provisioning jobs: step, attempts, safe error code, next retry; retry, mark for review and
  *   clean up (failed jobs only; runs in the background, progress shown per job).
  *   "Provision" starts it for clients without their own database, and only when the backend says the
@@ -20,7 +20,7 @@ import { InvitationView, MemberView, TenantInfrastructure } from '@/types';
 import { Card, CardHeader, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
-import { formatDate, formatDateTime, workspaceVariant } from '@/lib/utils';
+import { formatDate, formatDateTime, workspaceLabel, workspaceVariant } from '@/lib/utils';
 import { CleanupStatus, cleanupActive } from './CleanupStatus';
 
 export const TenantOperations: React.FC<{ tenantId: string }> = ({ tenantId }) => {
@@ -78,19 +78,19 @@ export const TenantOperations: React.FC<{ tenantId: string }> = ({ tenantId }) =
   const lifecycleAllows = !!infra?.provisioning?.allowed;
   const canProvision = needsProvisioning && lifecycleAllows;
   const ref = (label: string, value: React.ReactNode) => (
-    <div><p className="text-[11px] uppercase tracking-wider text-slate-400">{label}</p><p className="text-xs text-slate-800 break-all">{value ?? '—'}</p></div>
+    <div><p className="text-[13px] font-semibold text-slate-500">{label}</p><p className="text-[13px] font-medium text-slate-900 break-all mt-0.5">{value ?? '—'}</p></div>
   );
 
   return (
     <div className="space-y-6" data-testid="tenant-operations">
-      {error && <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs">{error}</div>}
-      {notice && <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs">{notice}</div>}
+      {error && <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">{error}</div>}
+      {notice && <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs">{notice}</div>}
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <span className="flex items-center gap-2 font-semibold text-slate-900"><Server className="w-4 h-4 text-primary-600" />Infrastructure</span>
           <div className="flex items-center gap-2">
-            {infra && <Badge variant={workspaceVariant(infra.workspaceStatus)}>{infra.workspaceStatus.replace(/_/g, ' ')}</Badge>}
+            {infra && <Badge variant={workspaceVariant(infra.workspaceStatus)}>{workspaceLabel(infra.workspaceStatus)}</Badge>}
             <button onClick={() => load()} className="p-1.5 text-slate-400 hover:text-slate-700" title="Refresh"><RefreshCw className="w-4 h-4" /></button>
           </div>
         </CardHeader>
@@ -109,12 +109,7 @@ export const TenantOperations: React.FC<{ tenantId: string }> = ({ tenantId }) =
                 {ref('Credential stored (encrypted)', infra.hasDatabaseCredential ? 'yes' : 'no')}
                 {ref('Ready since', infra.readyAt ? formatDateTime(infra.readyAt) : null)}
               </div>
-              {infra.migration && infra.migration.status !== 'NOT_REQUIRED' && (
-                <p className="text-xs text-slate-600">
-                  Data migration: <strong>{infra.migration.status}</strong>
-                  {infra.migration.status === 'READY_TO_MIGRATE' && ' — run `npm run tenants:migrate -- --tenant=' + tenantId + '` on the backend (dry run first with --dry-run).'}
-                </p>
-              )}
+              {infra.migration && infra.migration.status !== 'NOT_REQUIRED' && <MigrationNote status={infra.migration.status} tenantId={tenantId} />}
               {needsProvisioning && !lifecycleAllows && (
                 <p className="text-xs text-slate-500" data-testid="provisioning-unavailable">Provisioning is not available: {infra.provisioning?.reason ?? 'not allowed in this state.'}</p>
               )}
@@ -129,7 +124,7 @@ export const TenantOperations: React.FC<{ tenantId: string }> = ({ tenantId }) =
                 if (!latest || !['FAILED_NEEDS_REVIEW', 'WAITING_CAPACITY'].includes(latest.status) || cleanupActive(latest)) return null;
                 const retryAllowed = lifecycleAllows && infra.workspaceStatus !== 'READY';
                 return (
-                  <div className="p-3 rounded-lg border border-rose-200 bg-rose-50 flex flex-col sm:flex-row sm:items-center gap-3">
+                  <div className="p-3 rounded-xl border border-rose-200 bg-rose-50 flex flex-col sm:flex-row sm:items-center gap-3">
                     <div className="flex-1 text-xs text-rose-800">
                       <p className="font-semibold">Provisioning stopped: {latest.errorCode ?? latest.status}</p>
                       {latest.atlasError && (
@@ -146,11 +141,11 @@ export const TenantOperations: React.FC<{ tenantId: string }> = ({ tenantId }) =
                 );
               })()}
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="text-[11px] uppercase text-slate-400">
+                <table className="w-full text-left text-[13px] [&_th]:py-3 [&_th]:pr-4 [&_td]:py-3 [&_td]:pr-4">
+                  <thead className="text-[13px] font-semibold text-slate-500 border-b border-slate-900/[0.06]">
                     <tr><th className="py-2">Job</th><th>Status</th><th>Step</th><th>Attempts</th><th>Error</th><th>Next retry</th><th /></tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-slate-900/[0.06]">
                     {infra.jobs.length === 0 ? (
                       <tr><td colSpan={7} className="py-3 text-slate-400">No provisioning jobs.</td></tr>
                     ) : (
@@ -162,7 +157,7 @@ export const TenantOperations: React.FC<{ tenantId: string }> = ({ tenantId }) =
                           <td>{j.attempts}/{j.maxAttempts}</td>
                           <td className="text-rose-600">
                             {j.errorCode ?? '—'}
-                            {j.atlasError && <div className="text-[11px] text-slate-500">Atlas {j.atlasError.status ?? ''} {j.atlasError.code ?? ''}{j.atlasError.operation ? ` · ${j.atlasError.operation}` : ''}</div>}
+                            {j.atlasError && <div className="text-[12px] text-slate-500">Atlas {j.atlasError.status ?? ''} {j.atlasError.code ?? ''}{j.atlasError.operation ? ` · ${j.atlasError.operation}` : ''}</div>}
                           </td>
                           <td>{j.nextRetryAt ? formatDateTime(j.nextRetryAt) : '—'}</td>
                           <td className="text-right space-x-2 whitespace-nowrap">
@@ -190,8 +185,8 @@ export const TenantOperations: React.FC<{ tenantId: string }> = ({ tenantId }) =
       <Card>
         <CardHeader><span className="flex items-center gap-2 font-semibold text-slate-900"><Users className="w-4 h-4 text-primary-600" />Members</span></CardHeader>
         <CardContent>
-          <table className="w-full text-left text-xs">
-            <tbody className="divide-y divide-slate-100">
+          <table className="w-full text-left text-[13px] [&_th]:py-3 [&_th]:pr-4 [&_td]:py-3 [&_td]:pr-4">
+            <tbody className="divide-y divide-slate-900/[0.06]">
               {members.map((m) => (
                 <tr key={m.id}>
                   <td className="py-2"><p className="font-medium text-slate-900">{m.user?.name ?? '—'}</p><p className="text-slate-500">{m.user?.email}</p></td>
@@ -218,8 +213,8 @@ export const TenantOperations: React.FC<{ tenantId: string }> = ({ tenantId }) =
           {invitations.length === 0 ? (
             <p className="text-xs text-slate-400">No invitations.</p>
           ) : (
-            <table className="w-full text-left text-xs">
-              <tbody className="divide-y divide-slate-100">
+            <table className="w-full text-left text-[13px] [&_th]:py-3 [&_th]:pr-4 [&_td]:py-3 [&_td]:pr-4">
+              <tbody className="divide-y divide-slate-900/[0.06]">
                 {invitations.map((i) => (
                   <tr key={i.id}>
                     <td className="py-2 font-medium text-slate-900">{i.email}</td>
@@ -244,4 +239,55 @@ export const TenantOperations: React.FC<{ tenantId: string }> = ({ tenantId }) =
       </Card>
     </div>
   );
+};
+
+/**
+ * Data migration in plain words. A client that started on the shared database (LEGACY_SHARED) and was
+ * provisioned later has its own, still empty, database: its data is copied over by a backend command
+ * (npm run tenants:migrate), which then switches the client to it. Until then it keeps working on the
+ * shared database, so nothing is urgent.
+ */
+const MigrationNote: React.FC<{ status: string; tenantId: string }> = ({ status, tenantId }) => {
+  const command = `npm run tenants:migrate -- --tenant=${tenantId}`;
+  const code = (text: string) => <code className="block mt-1 px-2.5 py-1.5 rounded-lg bg-white/70 font-mono text-[12px] text-slate-900 break-all select-all">{text}</code>;
+
+  if (status === 'READY_TO_MIGRATE') {
+    return (
+      <div className="p-4 rounded-xl bg-sky-50 border border-sky-200/70 text-[13px] text-sky-900 space-y-2" data-testid="migration-note">
+        <p className="font-semibold">One step left: move this client’s data into its own database</p>
+        <p>
+          This client started on the <strong>shared database</strong>. Its own Atlas database has now been created, but it is still empty, so the client keeps using the shared one.
+          Nothing is broken and nothing is urgent: the client works normally until you do this.
+        </p>
+        <p>To finish, run these on the server where the backend is installed (in the backend folder):</p>
+        <ol className="list-decimal pl-5 space-y-2">
+          <li>
+            Check first (copies nothing, only counts the records):
+            {code(`${command} --dry-run`)}
+          </li>
+          <li>
+            Copy the data. It copies customers, policies, claims and the rest, checks every record arrived, then switches the client to its own database:
+            {code(command)}
+          </li>
+        </ol>
+        <p className="text-sky-800">The data on the shared database is not deleted. After it finishes, this card shows “Ready” and the client uses its own database.</p>
+      </div>
+    );
+  }
+  if (status === 'IN_PROGRESS') {
+    return <p className="p-3 rounded-xl bg-sky-50 border border-sky-200/70 text-[13px] text-sky-900">Data is being copied into this client’s own database. Refresh in a minute.</p>;
+  }
+  if (status === 'FAILED') {
+    return (
+      <div className="p-4 rounded-xl bg-rose-50 border border-rose-200/70 text-[13px] text-rose-800 space-y-1">
+        <p className="font-semibold">Copying the data did not finish</p>
+        <p>The client still uses the shared database, so nothing was lost. Check the command’s output on the server, then run it again:</p>
+        {code(command)}
+      </div>
+    );
+  }
+  if (status === 'VERIFIED') {
+    return <p className="p-3 rounded-xl bg-emerald-50 border border-emerald-200/70 text-[13px] text-emerald-800">Data moved and checked: this client now uses its own database.</p>;
+  }
+  return <p className="text-[13px] text-slate-600">Data migration: {status}</p>;
 };

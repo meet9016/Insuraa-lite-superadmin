@@ -88,7 +88,7 @@ export default function TenantDetailPage() {
     );
   }
   if (loadError || !detail) {
-    return <div className="p-4 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-sm">{loadError}</div>;
+    return <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm">{loadError}</div>;
   }
 
   const { tenant, owner, lifecycle, trialSummary, subscriptions, payments } = detail;
@@ -108,7 +108,7 @@ export default function TenantDetailPage() {
 
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
+          <h1 className="text-[26px] sm:text-[28px] font-semibold tracking-tight text-slate-900 flex items-center gap-2">
             <Building2 className="w-6 h-6 text-primary-600" />
             <span>{tenant.name}</span>
             <Badge variant={tenantStatusVariant(lifecycle.state)}>{stateLabel(lifecycle.state)}</Badge>
@@ -142,14 +142,14 @@ export default function TenantDetailPage() {
         </div>
       </div>
 
-      {notice && <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs" role="status">{notice}</div>}
-      {error && !dialog && <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs">{error}</div>}
+      {notice && <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs" role="status">{notice}</div>}
+      {error && !dialog && <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">{error}</div>}
 
       <LifecycleCard detail={detail} onChanged={load} />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <Card>
-          <CardHeader><h3 className="text-sm font-semibold">Plan & usage</h3></CardHeader>
+          <CardHeader><h3>Plan & usage</h3></CardHeader>
           <CardContent className="space-y-2 text-xs">
             <Row label="Plan" value={tenant.currentPlanId && typeof tenant.currentPlanId === 'object' ? tenant.currentPlanId.name : subscriptions.find((s) => s.status === 'active')?.planSnapshot.name ?? 'None (trial)'} />
             <Row label="Users" value={`${tenant.usage.users} of ${tenant.limits.maxUsers ?? 'unlimited'}`} />
@@ -159,7 +159,7 @@ export default function TenantDetailPage() {
         </Card>
 
         <Card>
-          <CardHeader><h3 className="text-sm font-semibold">Company</h3></CardHeader>
+          <CardHeader><h3>Company</h3></CardHeader>
           <CardContent className="space-y-2 text-xs">
             <Row label="Phone" value={tenant.contact?.phone || '—'} />
             <Row label="GST" value={tenant.contact?.gstNumber ? `${tenant.contact.gstNumber}${tenant.contact.gstVerifiedAt ? ' (verified)' : ''}` : '—'} />
@@ -168,7 +168,7 @@ export default function TenantDetailPage() {
         </Card>
 
         <Card>
-          <CardHeader><h3 className="text-sm font-semibold">Owner</h3></CardHeader>
+          <CardHeader><h3>Owner</h3></CardHeader>
           <CardContent className="space-y-2 text-xs">
             <Row label="Name" value={owner?.name ?? 'Invitation pending'} />
             <Row label="Email" value={owner?.email} />
@@ -182,7 +182,7 @@ export default function TenantDetailPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card>
-          <CardHeader><h3 className="text-sm font-semibold">Subscriptions</h3></CardHeader>
+          <CardHeader><h3>Subscriptions</h3></CardHeader>
           <SimpleTable
             head={['Plan', 'Status', 'Period', 'Via']}
             rows={subscriptions.map((s) => [s.planSnapshot.name, s.status, `${formatDate(s.currentPeriodStart)} – ${formatDate(s.currentPeriodEnd)}`, s.gateway])}
@@ -190,7 +190,7 @@ export default function TenantDetailPage() {
           />
         </Card>
         <Card>
-          <CardHeader><h3 className="text-sm font-semibold">Payments</h3></CardHeader>
+          <CardHeader><h3>Payments</h3></CardHeader>
           <SimpleTable
             head={['Amount', 'Status', 'Date', 'Note']}
             rows={payments.map((p) => [formatPaise(p.amountInPaise), p.status, formatDate(p.paidAt ?? p.createdAt), p.note || '—'])}
@@ -201,9 +201,9 @@ export default function TenantDetailPage() {
 
       <Modal isOpen={dialog === 'extend'} onClose={() => setDialog(null)} title="Extend trial" description="Adds days from today or from the current end date, whichever is later.">
         <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); run(() => api.post(`/v1/platform/tenants/${id}/extend-trial`, { days: Number(days) }), `Trial extended by ${days} days.`); }}>
-          {error && <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs">{error}</div>}
+          {error && <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">{error}</div>}
           <Input label="Days to add" type="number" min={1} max={90} required value={days} onChange={(e) => setDays(e.target.value)} />
-          <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <div className="flex justify-end gap-2 pt-3 border-t border-slate-900/[0.06]">
             <Button type="button" variant="outline" onClick={() => setDialog(null)}>Cancel</Button>
             <Button type="submit" isLoading={saving}>Extend</Button>
           </div>
@@ -212,9 +212,9 @@ export default function TenantDetailPage() {
 
       <Modal isOpen={dialog === 'suspend'} onClose={() => setDialog(null)} title="Suspend client" description="Everyone in this client is blocked until you reactivate it. No data is deleted.">
         <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); setStatus('suspended', reason); }}>
-          {error && <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs">{error}</div>}
+          {error && <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">{error}</div>}
           <Input label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Unpaid invoice" />
-          <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <div className="flex justify-end gap-2 pt-3 border-t border-slate-900/[0.06]">
             <Button type="button" variant="outline" onClick={() => setDialog(null)}>Back</Button>
             <Button type="submit" variant="danger" isLoading={saving}>Suspend</Button>
           </div>
@@ -233,7 +233,7 @@ export default function TenantDetailPage() {
             );
           }}
         >
-          {error && <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs">{error}</div>}
+          {error && <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">{error}</div>}
           <Select
             label="Plan"
             required
@@ -257,7 +257,7 @@ export default function TenantDetailPage() {
             <Input label="Amount received (₹)" type="number" min={0} step="0.01" value={planForm.amountRupees} onChange={(e) => setPlanForm({ ...planForm, amountRupees: e.target.value })} helperText="Empty = complimentary" />
           </div>
           <Input label="Note" value={planForm.note} onChange={(e) => setPlanForm({ ...planForm, note: e.target.value })} placeholder="e.g. UPI ref 1234" />
-          <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <div className="flex justify-end gap-2 pt-3 border-t border-slate-900/[0.06]">
             <Button type="button" variant="outline" onClick={() => setDialog(null)}>Cancel</Button>
             <Button type="submit" isLoading={saving} disabled={!planForm.planId}>Activate</Button>
           </div>
@@ -277,10 +277,10 @@ const Row = ({ label, value }: { label: string; value?: string }) => (
 const SimpleTable = ({ head, rows, empty }: { head: string[]; rows: (string | undefined)[][]; empty: string }) => (
   <div className="overflow-x-auto">
     <table className="w-full text-left text-xs text-slate-600">
-      <thead className="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500 font-semibold border-b border-slate-200">
+      <thead className="bg-slate-100/70 text-slate-500 font-semibold text-[13px] border-b border-slate-900/[0.06]">
         <tr>{head.map((h) => <th key={h} className="px-5 py-2.5">{h}</th>)}</tr>
       </thead>
-      <tbody className="divide-y divide-slate-100">
+      <tbody className="divide-y divide-slate-900/[0.06]">
         {rows.length === 0 ? (
           <tr><td colSpan={head.length} className="px-5 py-6 text-center text-slate-400">{empty}</td></tr>
         ) : (

@@ -1,139 +1,120 @@
 /**
- * Left navigation for the super admin console (Dashboard, Clients, Provisioning, Atlas organizations,
- * Plans, Users, System Health, Settings) with logout.
+ * Left navigation for the super admin console (a drawer on small screens, sticky full-height on
+ * desktop), styled like the client app's sidebar.
+ *
+ * Layout, top to bottom:
+ *   brand · Menu (Dashboard, Clients, Users, Plans) ·
+ *   Platform (Provisioning, Atlas organizations, System health, Settings) ·
+ *   footer: the admin's name and email, sign out, theme switch.
  */
 'use client';
 
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import {
-  LayoutDashboard,
-  Users,
-  Building2,
-  Server,
-  CreditCard,
-  Settings,
-  LogOut,
-  Shield,
-  ChevronRight,
-  Cog,
-  Cloud,
-} from 'lucide-react';
+import { LayoutDashboard, Users, Building2, Server, CreditCard, Settings, LogOut, Shield, Cog, Cloud, X } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { cn } from '@/lib/utils';
+import { ThemeSwitch } from './ThemeSwitch';
 
 export interface SidebarProps {
   isOpen: boolean;
   onClose?: () => void;
 }
 
-const navItems = [
+type Item = { name: string; href: string; icon: typeof Users };
+
+const MENU: Item[] = [
   { name: 'Dashboard', href: '/', icon: LayoutDashboard },
   { name: 'Clients', href: '/tenants', icon: Building2 },
+  { name: 'Users', href: '/users', icon: Users },
+  { name: 'Plans', href: '/plans', icon: CreditCard },
+];
+
+const PLATFORM: Item[] = [
   { name: 'Provisioning', href: '/provisioning', icon: Cog },
   { name: 'Atlas organizations', href: '/atlas', icon: Cloud },
-  { name: 'Plans', href: '/plans', icon: CreditCard },
-  { name: 'Users', href: '/users', icon: Users },
-  { name: 'System Health', href: '/system', icon: Server },
+  { name: 'System health', href: '/system', icon: Server },
   { name: 'Settings', href: '/settings', icon: Settings },
 ];
+
+const isActive = (href: string, pathname: string) => (href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`));
+
+const SectionHead = ({ children }: { children: React.ReactNode }) => <p className="px-3.5 pb-2 text-xs font-semibold text-slate-500">{children}</p>;
 
 export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
   const pathname = usePathname();
   const { user, logout } = useAuth();
 
-  return (
-    <>
-      {/* Mobile Backdrop */}
-      {isOpen && (
-        <div
-          onClick={onClose}
-          className="fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-xs lg:hidden transition-opacity"
-        />
-      )}
-
-      {/* Sidebar Container */}
-      <aside
+  const link = (item: Item) => {
+    const Icon = item.icon;
+    const active = isActive(item.href, pathname);
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        onClick={onClose}
+        aria-current={active ? 'page' : undefined}
         className={cn(
-          'fixed top-0 bottom-0 left-0 z-50 flex w-64 flex-col bg-white border-r border-slate-200/80 transition-transform duration-200 ease-in-out lg:static lg:translate-x-0',
-          isOpen ? 'translate-x-0' : '-translate-x-full'
+          'group flex h-10 items-center gap-3 rounded-xl px-3.5 text-[13.5px] font-semibold transition-colors duration-150',
+          active ? 'bg-white text-slate-900 shadow-card' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
         )}
       >
-        {/* Brand / Logo */}
-        <div className="flex h-16 items-center px-6 border-b border-slate-100">
-          <Link href="/" className="flex items-center space-x-2.5">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-primary-700 to-primary-500 flex items-center justify-center text-white shadow-md shadow-primary-500/20">
-              <Shield className="w-5 h-5" />
-            </div>
-            <div>
-              <span className="text-lg font-bold tracking-tight text-slate-900">Insuraa</span>
-              <span className="text-xs ml-1.5 font-semibold text-primary-600 bg-primary-50 px-1.5 py-0.5 rounded">
-                Super Admin
-              </span>
-            </div>
+        <Icon className={cn('w-[18px] h-[18px] shrink-0', active ? 'text-primary-600' : 'text-slate-500 group-hover:text-slate-700')} />
+        <span className="truncate">{item.name}</span>
+      </Link>
+    );
+  };
+
+  return (
+    <>
+      {isOpen && <div onClick={onClose} className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[2px] lg:hidden" />}
+
+      <aside
+        className={cn(
+          'fixed inset-y-0 left-0 z-50 flex w-[264px] flex-col bg-slate-50 border-r border-slate-900/[0.08] transition-transform duration-300 ease-[cubic-bezier(.22,1,.36,1)]',
+          'lg:sticky lg:top-0 lg:h-screen lg:translate-x-0',
+          isOpen ? 'translate-x-0 shadow-lift lg:shadow-none' : '-translate-x-full'
+        )}
+        aria-label="Sidebar"
+      >
+        <div className="flex items-center justify-between px-5 pt-6 pb-2">
+          <Link href="/" className="flex items-center gap-2.5 rounded-xl" onClick={onClose}>
+            <span className="w-9 h-9 rounded-[11px] bg-primary-600 text-white flex items-center justify-center">
+              <Shield className="w-[18px] h-[18px]" />
+            </span>
+            <span className="text-[19px] font-bold tracking-tight text-slate-900">
+              Insuraa<span className="ml-1 align-middle text-[12px] font-bold text-primary-700 bg-primary-50 px-1.5 py-0.5 rounded-full">Admin</span>
+            </span>
           </Link>
+          <button type="button" onClick={onClose} aria-label="Close menu" className="lg:hidden rounded-lg p-1.5 text-slate-500 hover:bg-slate-100">
+            <X className="w-5 h-5" />
+          </button>
         </div>
 
-        {/* Navigation Items */}
-        <div className="flex-1 overflow-y-auto px-4 py-6 space-y-1">
-          <p className="px-3 text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2">
-            Main Menu
-          </p>
-          {navItems.map((item) => {
-            const isActive =
-              item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
-            const Icon = item.icon;
+        <nav className="flex-1 overflow-y-auto px-3 [scrollbar-width:none]" aria-label="Main">
+          <div className="py-4 border-b border-slate-900/[0.08] space-y-0.5">
+            <SectionHead>Menu</SectionHead>
+            {MENU.map(link)}
+          </div>
+          <div className="py-4 space-y-0.5">
+            <SectionHead>Platform</SectionHead>
+            {PLATFORM.map(link)}
+          </div>
+        </nav>
 
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={onClose}
-                className={cn(
-                  'flex items-center justify-between px-3.5 py-2.5 rounded-lg text-sm font-medium transition-all group',
-                  isActive
-                    ? 'bg-primary-50 text-primary-700 font-semibold'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                )}
-              >
-                <div className="flex items-center space-x-3">
-                  <Icon
-                    className={cn(
-                      'w-4 h-4 transition-colors',
-                      isActive ? 'text-primary-600' : 'text-slate-400 group-hover:text-slate-600'
-                    )}
-                  />
-                  <span>{item.name}</span>
-                </div>
-                {isActive && <ChevronRight className="w-4 h-4 text-primary-600" />}
-              </Link>
-            );
-          })}
-        </div>
-
-        {/* User Card & Logout Footer */}
-        <div className="p-4 border-t border-slate-100 bg-slate-50/50">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-3 min-w-0">
-              <div className="w-9 h-9 rounded-full bg-primary-600 text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-sm">
-                {user?.name ? user.name.charAt(0).toUpperCase() : 'S'}
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs font-semibold text-slate-900 truncate">
-                  {user?.name || 'Super Admin'}
-                </p>
-                <p className="text-[11px] text-slate-500 truncate">{user?.email}</p>
-              </div>
-            </div>
-            <button
-              onClick={logout}
-              title="Sign Out"
-              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-            >
+        <div className="border-t border-slate-900/[0.08] p-3 space-y-2">
+          <div className="flex items-center gap-3 rounded-xl px-2 py-1.5 min-w-0">
+            <span className="w-9 h-9 rounded-full bg-tile-2 text-slate-900 font-bold text-[13px] flex items-center justify-center shrink-0">{user?.name ? user.name.charAt(0).toUpperCase() : 'S'}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13px] font-semibold text-slate-900 truncate">{user?.name || 'Super Admin'}</span>
+              <span className="block text-[13px] text-slate-500 truncate">{user?.email}</span>
+            </span>
+            <button onClick={logout} title="Sign out" aria-label="Sign out" className="rounded-lg p-2 text-slate-500 hover:bg-rose-50 hover:text-rose-700 transition-colors">
               <LogOut className="w-4 h-4" />
             </button>
           </div>
+          <ThemeSwitch />
         </div>
       </aside>
     </>

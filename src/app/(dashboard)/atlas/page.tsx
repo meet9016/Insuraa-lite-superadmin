@@ -100,27 +100,30 @@ export default function AtlasPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2"><Cloud className="w-6 h-6 text-primary-600" />Atlas organizations</h1>
+          <h1 className="text-[26px] sm:text-[28px] font-semibold tracking-tight text-slate-900 flex items-center gap-2"><Cloud className="w-6 h-6 text-primary-600" />Atlas organizations</h1>
           <p className="text-xs text-slate-500 mt-1">
             Provisioning mode: <strong>{data?.provisioningMode ?? '…'}</strong>
             {data && <> · {data.capacity.remainingSlots} project slot(s) left in the configured organization · {data.capacity.waitingJobs} client(s) waiting</>}
+          </p>
+          <p className="text-xs text-slate-500 mt-1">
+            New client databases are created only in the organization marked <strong>Used for provisioning</strong> (the backend’s ATLAS_ORG_ID). Organizations marked <strong>Not used</strong> are listed for reference; to use one, change ATLAS_ORG_ID in the backend’s .env and restart it.
           </p>
         </div>
         <Button size="sm" onClick={() => { setFormError(null); setForm(emptyForm); setOpen(true); }}><Plus className="w-4 h-4 mr-1.5" />Register organization</Button>
       </div>
 
       {data?.warnings.map((w) => (
-        <div key={w} className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center gap-2"><AlertTriangle className="w-4 h-4 shrink-0" />{w}</div>
+        <div key={w} className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center gap-2"><AlertTriangle className="w-4 h-4 shrink-0" />{w}</div>
       ))}
-      {error && <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs">{error}</div>}
+      {error && <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">{error}</div>}
 
       <Card>
-        <CardContent className="p-0 overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 text-[11px] uppercase text-slate-500">
+        <CardContent className="p-0 overflow-x-auto rounded-card">
+          <table className="w-full text-left text-[13px] [&_th]:py-3 [&_th]:pr-4 [&_td]:py-3 [&_td]:pr-4">
+            <thead className="bg-slate-100/70 text-slate-500 font-semibold text-[13px] border-b border-slate-900/[0.06]">
               <tr><th className="px-5 py-2.5">Organization</th><th>Status</th><th>Projects</th><th>Service account</th><th>Registered</th><th /></tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-900/[0.06]">
               {!data || data.organizations.length === 0 ? (
                 <tr><td colSpan={6} className="px-5 py-8 text-center text-slate-400">{data ? 'No organizations registered for this environment.' : 'Loading...'}</td></tr>
               ) : (
@@ -152,13 +155,13 @@ export default function AtlasPage() {
 
       <Modal isOpen={open} onClose={closeForm} title="Register Atlas organization" description="For reference only: provisioning always uses the backend's ATLAS_ORG_ID (registered automatically from its environment). Its service account needs Organization Project Creator only.">
         <form className="space-y-4" onSubmit={register} autoComplete="off">
-          {formError && <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs">{formError}</div>}
+          {formError && <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">{formError}</div>}
           <Input label="Name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Insuraa dev tenants 1" />
           <Input label="Atlas organization ID" required value={form.atlasOrgId} onChange={(e) => setForm({ ...form, atlasOrgId: e.target.value })} placeholder="24 hexadecimal characters" />
           <Input label="Service account client ID" required value={form.serviceAccountClientId} onChange={(e) => setForm({ ...form, serviceAccountClientId: e.target.value })} placeholder="mdb_sa_id_..." />
           <Input label="Service account secret" type="password" required autoComplete="new-password" value={form.serviceAccountSecret} onChange={(e) => setForm({ ...form, serviceAccountSecret: e.target.value })} placeholder="Stored encrypted; never shown again" />
           <Input label="Project soft limit" type="number" min={1} max={250} required value={form.projectSoftLimit} onChange={(e) => setForm({ ...form, projectSoftLimit: e.target.value })} />
-          <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <div className="flex justify-end gap-2 pt-3 border-t border-slate-900/[0.06]">
             <Button type="button" variant="outline" onClick={closeForm}>Cancel</Button>
             <Button type="submit" isLoading={saving}>Register</Button>
           </div>

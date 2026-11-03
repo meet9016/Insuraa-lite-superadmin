@@ -124,11 +124,11 @@ export const LifecycleCard: React.FC<{ detail: TenantDetail; onChanged: () => Pr
   return (
     <Card data-testid="lifecycle-card">
       <CardHeader className="flex flex-row items-center justify-between">
-        <h3 className="text-sm font-semibold">Lifecycle</h3>
+        <h3>Lifecycle</h3>
         <Badge variant={tenantStatusVariant(lifecycle.state)}>{stateLabel(lifecycle.state)}</Badge>
       </CardHeader>
       <CardContent className="space-y-4 text-xs">
-        {error && !open && <div className="p-2 rounded bg-rose-50 border border-rose-200 text-rose-700">{error}</div>}
+        {error && !open && <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700">{error}</div>}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2">
           <Row label="Trial started" value={lifecycle.trialStartedAt ? formatDate(lifecycle.trialStartedAt) : 'When the workspace is ready'} />
           <Row label="Trial ends" value={lifecycle.trialEndsAt ? formatDateTime(lifecycle.trialEndsAt) : '—'} />
@@ -142,13 +142,13 @@ export const LifecycleCard: React.FC<{ detail: TenantDetail; onChanged: () => Pr
         </div>
 
         {lifecycle.state === 'TRIAL_EXPIRED' && (
-          <p className="p-2 rounded bg-amber-50 border border-amber-200 text-amber-800">
+          <p className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800">
             The company is blocked. Its data is kept until {formatDate(lifecycle.retentionEndsAt ?? undefined)}; then it becomes eligible for cleanup. You can extend the trial or activate a plan.
           </p>
         )}
 
         {canDelete && (
-          <div className="p-3 rounded-lg border border-rose-200 bg-rose-50 flex flex-col sm:flex-row sm:items-center gap-3">
+          <div className="p-3 rounded-xl border border-rose-200 bg-rose-50 flex flex-col sm:flex-row sm:items-center gap-3">
             <p className="flex-1 text-rose-800">
               The retention period is over. Review the client; if it won’t continue, you can delete its project, cluster, database and accounts permanently. Nothing is deleted until you confirm.
             </p>
@@ -159,7 +159,7 @@ export const LifecycleCard: React.FC<{ detail: TenantDetail; onChanged: () => Pr
         )}
 
         {(deleting || lifecycle.state === 'DELETED') && deletion && (
-          <div className="p-3 rounded-lg border border-slate-200 space-y-1" data-testid="deletion-progress">
+          <div className="p-3 rounded-xl border border-slate-200 space-y-1" data-testid="deletion-progress">
             <p className="font-semibold text-slate-900">
               {lifecycle.state === 'DELETED' ? `Deleted ${formatDateTime(deletion.completedAt ?? undefined)}` : `Deletion step ${stepIndex}/${DELETION_STEPS.length}: ${STEP_TEXT[deletion.step ?? ''] ?? deletion.step}`}
             </p>
@@ -225,13 +225,13 @@ export const LifecycleCard: React.FC<{ detail: TenantDetail; onChanged: () => Pr
 
       <Modal isOpen={open} onClose={() => setOpen(false)} title="Delete this client permanently" description="This removes its Atlas project, M0 cluster and database, its members' access and its data. It cannot be undone.">
         <form className="space-y-4" onSubmit={(ev) => { ev.preventDefault(); act(() => api.post(`/v1/platform/tenants/${tenant._id}/deletion`, { confirmName })); }}>
-          {error && <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs">{error}</div>}
+          {error && <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">{error}</div>}
           <p className="text-xs text-slate-600 flex items-start gap-1.5"><ShieldCheck className="w-4 h-4 text-slate-400 shrink-0" /> Only this client’s own resources are touched. Other clients are not affected.</p>
           {!workerAvailable && (
             <p className="text-xs text-amber-700 flex items-start gap-1.5"><AlertTriangle className="w-4 h-4 shrink-0" /> No background worker is running right now, so the backend will refuse to start the deletion. Nothing will change.</p>
           )}
           <Input label={`Type “${tenant.name}” to confirm`} value={confirmName} onChange={(ev) => setConfirmName(ev.target.value)} autoComplete="off" />
-          <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <div className="flex justify-end gap-2 pt-3 border-t border-slate-900/[0.06]">
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
             <Button type="submit" variant="danger" isLoading={busy} disabled={confirmName.trim().toLowerCase() !== tenant.name.trim().toLowerCase()}>Delete permanently</Button>
           </div>

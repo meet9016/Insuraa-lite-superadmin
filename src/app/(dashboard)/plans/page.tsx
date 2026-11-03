@@ -80,7 +80,7 @@ export default function PlansPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 flex items-center space-x-2">
+          <h1 className="text-[26px] sm:text-[28px] font-semibold tracking-tight text-slate-900 flex items-center space-x-2">
             <CreditCard className="w-6 h-6 text-primary-600" />
             <span>Plans</span>
           </h1>
@@ -93,9 +93,9 @@ export default function PlansPage() {
       </div>
 
       <Card>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-t-card">
           <table className="w-full text-left text-sm text-slate-600">
-            <thead className="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500 font-semibold border-b border-slate-200">
+            <thead className="bg-slate-100/70 text-slate-500 font-semibold text-[13px] border-b border-slate-900/[0.06]">
               <tr>
                 <th className="px-5 py-3.5">Plan</th>
                 <th className="px-5 py-3.5">Price</th>
@@ -106,17 +106,17 @@ export default function PlansPage() {
                 <th className="px-5 py-3.5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-900/[0.06]">
               {loading ? (
                 <tr><td colSpan={7} className="px-5 py-12 text-center text-xs text-slate-400"><RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-primary-600" />Loading plans...</td></tr>
               ) : plans.length === 0 ? (
                 <tr><td colSpan={7} className="px-5 py-12 text-center text-xs text-slate-500">No plans yet.</td></tr>
               ) : (
                 plans.map((p) => (
-                  <tr key={p._id} className="hover:bg-slate-50">
+                  <tr key={p._id} className="hover:bg-slate-100/60 transition-colors">
                     <td className="px-5 py-3.5">
                       <p className="font-medium text-slate-900">{p.name}</p>
-                      <p className="text-[11px] text-slate-400">{p.code}</p>
+                      <p className="text-[12px] text-slate-400">{p.code}</p>
                     </td>
                     <td className="px-5 py-3.5 text-xs">{formatPaise(p.priceInPaise)} / {p.interval}</td>
                     <td className="px-5 py-3.5 text-xs">{p.limits.maxUsers ?? 'Unlimited'}</td>
@@ -140,7 +140,7 @@ export default function PlansPage() {
 
       <Modal isOpen={isOpen} onClose={() => setIsOpen(false)} title="Add Plan" description="Price and billing interval can't be changed later." maxWidth="lg">
         <form onSubmit={create} className="space-y-4">
-          {error && <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs">{error}</div>}
+          {error && <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">{error}</div>}
           <div className="grid grid-cols-2 gap-3">
             <Input label="Name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Pro" />
             <Input label="Code" required pattern="[a-z0-9_]+" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} placeholder="pro_monthly" helperText="lowercase, numbers, _" />
@@ -151,7 +151,7 @@ export default function PlansPage() {
           </div>
           <Input label="Features" value={form.features} onChange={(e) => setForm({ ...form, features: e.target.value })} placeholder="customers, reports" helperText="Comma-separated" />
           <Input label="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
-          <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <div className="flex justify-end gap-2 pt-3 border-t border-slate-900/[0.06]">
             <Button type="button" variant="outline" onClick={() => setIsOpen(false)}>Cancel</Button>
             <Button type="submit" isLoading={saving}>Create Plan</Button>
           </div>

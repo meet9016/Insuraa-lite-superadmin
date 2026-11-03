@@ -26,7 +26,7 @@ export const CleanupStatus: React.FC<{ job: ProvisioningJobView }> = ({ job }) =
   if (!c || c.status === 'NONE') return null;
   const variant = c.status === 'COMPLETED' ? 'success' : c.status === 'FAILED' ? 'danger' : 'info';
   return (
-    <div className="mt-1 text-[11px] text-slate-500 space-y-0.5" data-testid="cleanup-status">
+    <div className="mt-1 text-[12px] text-slate-500 space-y-0.5" data-testid="cleanup-status">
       <div>
         <Badge variant={variant}>Cleanup {c.status.replace('_', ' ').toLowerCase()}</Badge>
         {c.step && cleanupActive(job) && (

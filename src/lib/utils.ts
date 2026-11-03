@@ -85,3 +85,25 @@ export function workspaceVariant(status?: string): 'success' | 'info' | 'warning
       return 'neutral';
   }
 }
+
+/** A workspace (database) status in plain words, e.g. LEGACY_SHARED -> "Shared database". */
+export function workspaceLabel(status?: string | null): string {
+  switch (status ?? 'LEGACY_SHARED') {
+    case 'LEGACY_SHARED':
+      return 'Shared database';
+    case 'NOT_STARTED':
+      return 'Own database not created';
+    case 'PENDING':
+      return 'Database queued';
+    case 'PROVISIONING':
+      return 'Creating database';
+    case 'WAITING_CAPACITY':
+      return 'Waiting for Atlas capacity';
+    case 'READY':
+      return 'Own database ready';
+    case 'FAILED_NEEDS_REVIEW':
+      return 'Database setup failed';
+    default:
+      return stateLabel(status);
+  }
+}
