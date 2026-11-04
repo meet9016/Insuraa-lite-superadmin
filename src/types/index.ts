@@ -75,7 +75,7 @@ export interface DeletionProgress {
   nextAttemptAt?: string | null;
   completedAt?: string | null;
 }
-export type TenantRole = 'owner' | 'admin' | 'manager' | 'staff' | 'viewer';
+export type TenantRole = 'owner' | 'admin' | 'manager' | 'staff' | 'agent' | 'viewer';
 
 export interface Limits {
   maxUsers: number | null;
@@ -147,7 +147,7 @@ export interface Payment {
 export interface Membership {
   _id: string;
   role: TenantRole;
-  status: 'invited' | 'active' | 'disabled';
+  status: 'invited' | 'active' | 'suspended' | 'disabled';
   userId: Pick<User, '_id' | 'name' | 'email' | 'lastLoginAt'>;
   joinedAt?: string;
 }
@@ -272,7 +272,7 @@ export interface MemberView {
   id: string;
   user: { id: string; name: string; email: string; status: string; lastLoginAt: string | null } | null;
   role: string;
-  status: 'invited' | 'active' | 'disabled';
+  status: 'invited' | 'active' | 'suspended' | 'disabled';
   joinedAt: string | null;
   permissions: string[];
 }
