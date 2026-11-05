@@ -8,7 +8,8 @@
 import React, { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { KeyRound } from 'lucide-react';
+import { Lock } from 'lucide-react';
+import { AuthBrand } from '@/components/layout/AuthShell';
 import api, { getErrorMessage } from '@/lib/api';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -49,8 +50,8 @@ function ResetForm() {
   return (
     <form onSubmit={submit} className="space-y-4">
       {error && <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs">{error}</div>}
-      <Input label="New password" type="password" autoComplete="new-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
-      <Input label="Confirm new password" type="password" autoComplete="new-password" required value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
+      <Input label="New password" icon={Lock} type="password" autoComplete="new-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+      <Input label="Confirm new password" icon={Lock} type="password" autoComplete="new-password" required value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
       <Button type="submit" className="w-full" isLoading={saving}>Set new password</Button>
     </form>
   );
@@ -58,9 +59,13 @@ function ResetForm() {
 
 export default function ResetPasswordPage() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4">
-      <div className="w-full max-w-sm bg-white border border-slate-200 rounded-2xl shadow-sm p-8 space-y-6">
-        <h1 className="text-lg font-bold text-slate-900 flex items-center gap-2"><KeyRound className="w-5 h-5 text-primary-600" />Choose a new password</h1>
+    <div className="w-full flex justify-center lg:justify-end">
+      <div className="w-full max-w-md ins-auth-card space-y-6">
+        <AuthBrand />
+        <div className="text-center space-y-1.5">
+          <h1 className="text-[26px] font-semibold tracking-tight text-slate-900">Choose a new password</h1>
+          <p className="text-[13px] text-slate-500">You will be signed out everywhere after the change.</p>
+        </div>
         <Suspense fallback={<p className="text-xs text-slate-400">Loading...</p>}>
           <ResetForm />
         </Suspense>

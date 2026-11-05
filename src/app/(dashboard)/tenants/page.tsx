@@ -20,6 +20,7 @@ import { Input } from '@/components/ui/Input';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { formatDate, stateLabel, tenantStatusVariant, workspaceLabel, workspaceVariant } from '@/lib/utils';
+import { Dropdown } from '@/components/ui/Dropdown';
 
 const emptyForm = { companyName: '', phone: '', gstNumber: '', ownerName: '', ownerEmail: '', trialDays: '7' };
 
@@ -146,7 +147,7 @@ function TenantsList() {
               className="w-full rounded-xl border border-slate-900/[0.12] bg-white pl-9 pr-4 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20"
             />
           </div>
-          <select
+          <Dropdown
             aria-label="Status filter"
             value={status}
             onChange={(e) => {
@@ -159,7 +160,7 @@ function TenantsList() {
             {LIFECYCLE_STATES.map((s) => (
               <option key={s} value={s}>{stateLabel(s)}</option>
             ))}
-          </select>
+          </Dropdown>
         </div>
       </Card>
 

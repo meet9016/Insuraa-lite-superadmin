@@ -12,7 +12,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, Users, Building2, Server, CreditCard, Settings, LogOut, Shield, Cog, Cloud, X } from 'lucide-react';
+import { LayoutDashboard, Users, Building2, Server, CreditCard, Settings, LogOut, Shield, Cog, Cloud, X, Library } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { cn } from '@/lib/utils';
 import { ThemeSwitch } from './ThemeSwitch';
@@ -29,6 +29,7 @@ const MENU: Item[] = [
   { name: 'Clients', href: '/tenants', icon: Building2 },
   { name: 'Users', href: '/users', icon: Users },
   { name: 'Plans', href: '/plans', icon: CreditCard },
+  { name: 'Insurance masters', href: '/masters', icon: Library },
 ];
 
 const PLATFORM: Item[] = [

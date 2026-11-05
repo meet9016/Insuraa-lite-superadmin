@@ -22,6 +22,7 @@ const PAGES: [RegExp, string][] = [
   [/^\/tenants/, 'Clients'],
   [/^\/users/, 'Users'],
   [/^\/plans/, 'Plans'],
+  [/^\/masters/, 'Insurance masters'],
   [/^\/provisioning/, 'Provisioning'],
   [/^\/atlas/, 'Atlas organizations'],
   [/^\/system/, 'System health'],

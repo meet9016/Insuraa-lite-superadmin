@@ -7,9 +7,10 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
-import { Shield, AlertCircle } from 'lucide-react';
+import { AlertCircle, Mail, Lock } from 'lucide-react';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
+import { AuthBrand } from '@/components/layout/AuthShell';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -36,14 +37,12 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4 py-12">
-      <div className="w-full max-w-md space-y-6 bg-white p-8 rounded-2xl border border-slate-200 shadow-sm">
+    <div className="w-full flex justify-center lg:justify-end">
+      <div className="w-full max-w-md space-y-6 ins-auth-card">
         {/* Header */}
         <div className="text-center space-y-2">
-          <div className="inline-flex w-12 h-12 rounded-xl bg-primary-600 text-white items-center justify-center shadow-md shadow-primary-500/20 mb-2">
-            <Shield className="w-6 h-6" />
-          </div>
-          <h2 className="text-2xl font-bold tracking-tight text-slate-900">Super Admin Portal</h2>
+          <AuthBrand />
+          <h2 className="text-[26px] font-semibold tracking-tight text-slate-900">Super Admin Portal</h2>
           <p className="text-xs text-slate-500">
             Sign in to manage Insuraa Lite platform and accounts
           </p>
@@ -60,7 +59,7 @@ export default function LoginPage() {
         {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-4">
           <Input
-            label="Email Address"
+            label="Email Address" icon={Mail}
             type="email"
             required
             value={email}
@@ -69,7 +68,7 @@ export default function LoginPage() {
           />
 
           <Input
-            label="Password"
+            label="Password" icon={Lock}
             type="password"
             required
             value={password}
