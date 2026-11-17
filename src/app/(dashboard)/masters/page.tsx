@@ -33,6 +33,28 @@ const control = 'h-10 rounded-xl border border-slate-900/[0.12] bg-white px-3 te
 const CATEGORIES = ['Life', 'General', 'Health', 'Reinsurance'];
 const FORMS = ['Health', 'Life', 'Motor', 'Home', 'Travel', 'Commercial', 'Other'];
 const lines = (s: string) => s.split('\n').map((x) => x.trim()).filter(Boolean);
+/**
+ * Code suggested from a name (codes are permanent IDs: letters, digits, _ or -, 2–40 characters).
+ * 'upper' for insurers and groups ("HDFC Life" -> HDFC_LIFE); 'pascal' for insurance types, like
+ * the built-in ones ("Personal Accident Insurance" -> PersonalAccident).
+ */
+const suggestCode = (name: string, style: 'upper' | 'pascal') => {
+  const words = name.replace(/&/g, ' and ').split(/[^A-Za-z0-9]+/).filter(Boolean);
+  const code =
+    style === 'upper'
+      ? words.join('_').toUpperCase()
+      : words
+          .filter((w, i) => !(i === words.length - 1 && words.length > 1 && /^insurance$/i.test(w)))
+          .map((w) => w[0].toUpperCase() + w.slice(1))
+          .join('');
+  return code.slice(0, 40);
+};
+const CODE_HELP = "Permanent ID, filled in from the name. It can't be changed after saving.";
+
+/** Forms with no place to store a sub-type (mirrors the backend's subTypeFieldFor). */
+const FORMS_WITHOUT_SUBTYPES = ['Home', 'Travel', 'Commercial'];
+/** Whether a type on this form (and category) can have sub-types. */
+const supportsSubTypes = (formType: string, category: string) => !FORMS_WITHOUT_SUBTYPES.includes(formType) && !(formType === 'Other' && category.trim());
 
 export default function MastersPage() {
   const [tab, setTab] = useState<'insurers' | 'groups' | 'types'>('insurers');
@@ -59,13 +81,23 @@ export default function MastersPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-[26px] font-semibold tracking-tight text-slate-900">Insurance masters</h1>
-        <p className="text-[13px] text-slate-500 mt-1">Legal insurers, insurer groups and insurance types used by every client to recognise policy PDFs.</p>
+        <p className="text-[13px] text-slate-500 mt-1">The official list shared by every client. Only Super Admins edit it.</p>
       </div>
+      <Card className="p-4 text-[13px] text-slate-600 space-y-1.5">
+        <p className="font-semibold text-slate-800">How this connects to the client panel</p>
+        <p>Each client keeps its own list of the insurance companies it works with (and their plans). Every entry there is matched to one legal insurer from this list, so different spellings like “HDFC Life Ins. Co. Ltd.” and “HDFC Life” count as the same insurer.</p>
+        <p>Insurance types and sub-types defined here become the choices in every client’s policy form, and are used to recognise uploaded policy PDFs. Nothing here is ever deleted: deactivate instead.</p>
+      </Card>
       <div role="tablist" className="inline-flex rounded-xl bg-slate-100 p-1">
         {([['insurers', 'Insurers', Building2], ['groups', 'Groups', Layers], ['types', 'Insurance types', Tags]] as const).map(([k, label, Icon]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn('inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-[13px] font-semibold', tab === k ? 'bg-white shadow-card text-slate-900' : 'text-slate-600')}><Icon className="w-4 h-4" />{label}</button>
         ))}
       </div>
+      <p className="text-[13px] text-slate-500 -mt-3">
+        {tab === 'insurers' && 'One record per company registered with IRDAI, e.g. HDFC Life and HDFC ERGO are two separate legal insurers.'}
+        {tab === 'groups' && 'Brand families used to group legal insurers, e.g. HDFC. Policies never point to a group directly.'}
+        {tab === 'types' && 'The kinds of insurance clients can choose in the policy form, with their sub-types (e.g. Health → Family Floater).'}
+      </p>
       {error && <p role="alert" className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-[13px]">{error}</p>}
       {tab === 'insurers' && <InsurersTab insurers={insurers} groups={groups} reload={load} />}
       {tab === 'groups' && <GroupsTab groups={groups} reload={load} />}
@@ -115,7 +147,7 @@ function InsurersTab({ insurers, groups, reload }: { insurers: Insurer[]; groups
       <Card className="p-0 overflow-x-auto">
         <table className="w-full text-left text-[13px] whitespace-nowrap">
           <thead className="bg-slate-100/70 text-slate-500 font-semibold border-b border-slate-900/[0.06]">
-            <tr><th className="py-3 px-4">Insurer</th><th className="py-3 px-4">Legal name</th><th className="py-3 px-4">Group</th><th className="py-3 px-4">Category</th><th className="py-3 px-4">Aliases</th><th className="py-3 px-4">Status</th><th className="py-3 px-4" /></tr>
+            <tr><th className="py-3 px-4">Insurer</th><th className="py-3 px-4">Legal name</th><th className="py-3 px-4">Group</th><th className="py-3 px-4">Licence type</th><th className="py-3 px-4">Aliases</th><th className="py-3 px-4">Status</th><th className="py-3 px-4" /></tr>
           </thead>
           <tbody className="divide-y divide-slate-900/[0.06]">
             {shown.map((i) => (
@@ -141,10 +173,12 @@ function InsurersTab({ insurers, groups, reload }: { insurers: Insurer[]; groups
 function InsurerModal({ insurer, groups, onClose, onSaved }: { insurer: Insurer | 'new' | null; groups: Group[]; onClose: () => void; onSaved: () => void }) {
   const isNew = insurer === 'new';
   const [v, setV] = useState({ code: '', displayName: '', legalName: '', category: 'General', groupId: '', aliases: '', active: true });
+  const [codeTouched, setCodeTouched] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   useEffect(() => {
     const i = insurer && insurer !== 'new' ? insurer : null;
+    setCodeTouched(false);
     setV({ code: i?.code ?? '', displayName: i?.displayName ?? '', legalName: i?.legalName ?? '', category: i?.category ?? 'General', groupId: i?.group?.id ?? '', aliases: (i?.aliases ?? []).join('\n'), active: i?.active ?? true });
     setError(null);
   }, [insurer]);
@@ -166,14 +200,14 @@ function InsurerModal({ insurer, groups, onClose, onSaved }: { insurer: Insurer 
   return (
     <Modal isOpen={!!insurer} onClose={onClose} title={isNew ? 'Add legal insurer' : `Edit ${(insurer as Insurer | null)?.displayName ?? ''}`} maxWidth="xl">
       <form onSubmit={save} className="space-y-3">
-        {isNew && <Input label="Code" value={v.code} onChange={(e) => setV({ ...v, code: e.target.value })} placeholder="e.g. HDFC_LIFE" helperText="Letters, digits, _ or -; can't be changed later." />}
-        <Input label="Display name" value={v.displayName} onChange={(e) => setV({ ...v, displayName: e.target.value })} placeholder="HDFC Life" />
-        <Input label="Legal name" value={v.legalName} onChange={(e) => setV({ ...v, legalName: e.target.value })} placeholder="HDFC Life Insurance Company Limited" />
+        <Input label="Display name" value={v.displayName} onChange={(e) => setV({ ...v, displayName: e.target.value, code: isNew && !codeTouched ? suggestCode(e.target.value, 'upper') : v.code })} placeholder="HDFC Life" helperText="Short name shown in lists." />
+        {isNew && <Input label="Code" value={v.code} onChange={(e) => { setCodeTouched(true); setV({ ...v, code: e.target.value }); }} placeholder="e.g. HDFC_LIFE" helperText={CODE_HELP} />}
+        <Input label="Legal name" value={v.legalName} onChange={(e) => setV({ ...v, legalName: e.target.value })} placeholder="HDFC Life Insurance Company Limited" helperText="Full registered name, as printed on policies." />
         <div className="grid grid-cols-2 gap-3">
-          <label className="text-[13px] font-semibold text-slate-600">Category<Dropdown value={v.category} onChange={(e) => setV({ ...v, category: e.target.value })} className={`${control} mt-1.5 w-full`}>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</Dropdown></label>
-          <label className="text-[13px] font-semibold text-slate-600">Group<Dropdown value={v.groupId} onChange={(e) => setV({ ...v, groupId: e.target.value })} className={`${control} mt-1.5 w-full`}><option value="">No group</option>{groups.map((g) => <option key={g._id} value={g._id}>{g.name}</option>)}</Dropdown></label>
+          <label className="text-[13px] font-semibold text-slate-600">Licence type<Dropdown value={v.category} onChange={(e) => setV({ ...v, category: e.target.value })} className={`${control} mt-1.5 w-full`}>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</Dropdown><span className="mt-1 block text-[12px] font-normal text-slate-500">The kind of insurer it is registered as.</span></label>
+          <label className="text-[13px] font-semibold text-slate-600">Brand group<Dropdown value={v.groupId} onChange={(e) => setV({ ...v, groupId: e.target.value })} className={`${control} mt-1.5 w-full`}><option value="">No group</option>{groups.map((g) => <option key={g._id} value={g._id}>{g.name}</option>)}</Dropdown><span className="mt-1 block text-[12px] font-normal text-slate-500">Optional, e.g. HDFC for HDFC Life and HDFC ERGO.</span></label>
         </div>
-        <label className="block text-[13px] font-semibold text-slate-600">Other printed names (one per line)<textarea rows={4} value={v.aliases} onChange={(e) => setV({ ...v, aliases: e.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-900/[0.12] px-3 py-2 text-[13.5px] font-normal" /></label>
+        <label className="block text-[13px] font-semibold text-slate-600">Other printed names (one per line)<textarea rows={4} value={v.aliases} onChange={(e) => setV({ ...v, aliases: e.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-900/[0.12] px-3 py-2 text-[13.5px] font-normal" /><span className="mt-1 block text-[12px] font-normal text-slate-500">Old or alternate names seen on policy PDFs, e.g. HDFC Standard Life. Used to recognise this insurer.</span></label>
         <label className="flex items-center gap-2 text-[13px] text-slate-700"><input type="checkbox" checked={v.active} onChange={(e) => setV({ ...v, active: e.target.checked })} />Active (inactive insurers are not matched)</label>
         {error && <p role="alert" className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-[13px]">{error}</p>}
         <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" isLoading={saving}>Save</Button></div>
@@ -185,6 +219,7 @@ function InsurerModal({ insurer, groups, onClose, onSaved }: { insurer: Insurer 
 function GroupsTab({ groups, reload }: { groups: Group[]; reload: () => void }) {
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
+  const [codeTouched, setCodeTouched] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const add = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -193,6 +228,7 @@ function GroupsTab({ groups, reload }: { groups: Group[]; reload: () => void }) 
       await api.post('/v1/platform/masters/groups', { code: code.trim(), name: name.trim() });
       setCode('');
       setName('');
+      setCodeTouched(false);
       reload();
     } catch (err) {
       setError(getErrorMessage(err, 'Could not add the group.'));
@@ -206,10 +242,11 @@ function GroupsTab({ groups, reload }: { groups: Group[]; reload: () => void }) 
     <div className="space-y-4">
       <Card className="p-4">
         <form onSubmit={add} className="flex flex-col sm:flex-row gap-2">
-          <input aria-label="Group code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="Code, e.g. HDFC" className={control} />
-          <input aria-label="Group name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Name, e.g. HDFC" className={`${control} flex-1`} />
+          <input aria-label="Group name" value={name} onChange={(e) => { setName(e.target.value); if (!codeTouched) setCode(suggestCode(e.target.value, 'upper')); }} placeholder="Brand name, e.g. Aditya Birla" className={`${control} flex-1`} />
+          <input aria-label="Group code" value={code} onChange={(e) => { setCodeTouched(true); setCode(e.target.value); }} placeholder="Code, e.g. ADITYA_BIRLA" className={control} title={CODE_HELP} />
           <Button type="submit"><Plus className="w-4 h-4 mr-1.5" />Add group</Button>
         </form>
+        <p className="mt-2 text-[12px] text-slate-500">{CODE_HELP}</p>
         {error && <p role="alert" className="mt-2 text-[13px] text-rose-700">{error}</p>}
       </Card>
       <Card className="p-0 overflow-x-auto">
@@ -238,7 +275,7 @@ function TypesTab({ types, reload }: { types: IType[]; reload: () => void }) {
             {types.map((t) => (
               <tr key={t._id} className={cn(!t.active && 'opacity-60')}>
                 <td className="py-3 px-4"><span className="font-semibold text-slate-900">{t.name}</span><span className="block font-mono text-[12px] text-slate-500">{t.code}</span></td>
-                <td className="py-3 px-4">{t.formType}{t.category ? ` · category “${t.category}”` : ''}</td>
+                <td className="py-3 px-4">{t.formType}{t.category ? ` · identified as “${t.category}”` : ''}</td>
                 <td className="py-3 px-4">{t.subTypes.map((s) => <span key={s.code} className={cn('mr-1.5 inline-block', !s.active && 'line-through text-slate-400')}>{s.name}</span>) }{!t.subTypes.length && '—'}</td>
                 <td className="py-3 px-4">{t.aliases.join(', ') || '—'}</td>
                 <td className="py-3 px-4"><Badge variant={t.active ? 'success' : 'neutral'}>{t.active ? 'Active' : 'Inactive'}</Badge></td>
@@ -255,21 +292,37 @@ function TypesTab({ types, reload }: { types: IType[]; reload: () => void }) {
 
 function TypeModal({ type, onClose, onSaved }: { type: IType | 'new' | null; onClose: () => void; onSaved: () => void }) {
   const isNew = type === 'new';
-  const [v, setV] = useState({ code: '', name: '', description: '', formType: 'Other', category: '', subTypeField: '', aliases: '', active: true, sortOrder: '100' });
+  const [v, setV] = useState({ code: '', name: '', description: '', formType: 'Other', category: '', aliases: '', active: true, sortOrder: '100' });
   const [subs, setSubs] = useState<SubType[]>([]);
+  const [codeTouched, setCodeTouched] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   useEffect(() => {
     const t = type && type !== 'new' ? type : null;
-    setV({ code: t?.code ?? '', name: t?.name ?? '', description: t?.description ?? '', formType: t?.formType ?? 'Other', category: t?.category ?? '', subTypeField: t?.subTypeField ?? '', aliases: (t?.aliases ?? []).join('\n'), active: t?.active ?? true, sortOrder: String(t?.sortOrder ?? 100) });
+    setCodeTouched(false);
+    setV({ code: t?.code ?? '', name: t?.name ?? '', description: t?.description ?? '', formType: t?.formType ?? 'Other', category: t?.category ?? '', aliases: (t?.aliases ?? []).join('\n'), active: t?.active ?? true, sortOrder: String(t?.sortOrder ?? 100) });
     setSubs(t?.subTypes ?? []);
     setError(null);
   }, [type]);
+  const existing = new Set(type && type !== 'new' ? type.subTypes.map((s) => s.code) : []);
+  const isOtherForm = v.formType === 'Other';
+  // The built-in catch-all "Other" type has no category (its sub-types are the categories).
+  const isCatchAll = !isNew && isOtherForm && !(type as IType | null)?.category;
+  const canHaveSubTypes = supportsSubTypes(v.formType, v.category);
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     setError(null);
-    const body = { name: v.name.trim(), description: v.description.trim() || null, category: v.category.trim() || null, subTypeField: v.subTypeField.trim() || null, aliases: lines(v.aliases), active: v.active, sortOrder: Number(v.sortOrder) || 100, subTypes: subs.filter((s) => s.code.trim() && s.name.trim()).map((s) => ({ ...s, code: s.code.trim(), name: s.name.trim() })) };
+    // The sub-type field is derived by the backend from the policy form; category only applies to the Other form.
+    const body = {
+      name: v.name.trim(),
+      description: v.description.trim() || null,
+      ...(v.formType === 'Other' ? { category: v.category.trim() || null } : {}),
+      aliases: lines(v.aliases),
+      active: v.active,
+      sortOrder: Number(v.sortOrder) || 100,
+      subTypes: (canHaveSubTypes ? subs : subs.filter((s) => existing.has(s.code))).filter((s) => s.code.trim() && s.name.trim()).map((s) => ({ ...s, code: s.code.trim(), name: s.name.trim() })),
+    };
     try {
       if (isNew) await api.post('/v1/platform/masters/insurance-types', { code: v.code.trim(), formType: v.formType, ...body });
       else await api.patch(`/v1/platform/masters/insurance-types/${(type as IType)._id}`, body);
@@ -280,23 +333,28 @@ function TypeModal({ type, onClose, onSaved }: { type: IType | 'new' | null; onC
       setSaving(false);
     }
   };
-  const existing = new Set(type && type !== 'new' ? type.subTypes.map((s) => s.code) : []);
   return (
     <Modal isOpen={!!type} onClose={onClose} title={isNew ? 'Add insurance type' : `Edit ${(type as IType | null)?.name ?? ''}`} maxWidth="xl">
       <form onSubmit={save} className="space-y-3">
         <div className="grid grid-cols-2 gap-3">
-          {isNew && <Input label="Code" value={v.code} onChange={(e) => setV({ ...v, code: e.target.value })} placeholder="e.g. Cyber" />}
-          <Input label="Name" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} placeholder="Cyber Insurance" />
-          {isNew && <label className="text-[13px] font-semibold text-slate-600">Policy form<Dropdown value={v.formType} onChange={(e) => setV({ ...v, formType: e.target.value })} className={`${control} mt-1.5 w-full`}>{FORMS.map((f) => <option key={f}>{f}</option>)}</Dropdown></label>}
-          <Input label="Category (Other-form types)" value={v.category} onChange={(e) => setV({ ...v, category: e.target.value })} helperText="How its policies are recognised, e.g. Personal Accident." />
-          <Input label="Sub-type field" value={v.subTypeField} onChange={(e) => setV({ ...v, subTypeField: e.target.value })} helperText="Policy detail holding the sub-type, e.g. health_cover_type." />
-          <Input label="Order" type="number" value={v.sortOrder} onChange={(e) => setV({ ...v, sortOrder: e.target.value })} />
+          <Input label="Name" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value, code: isNew && !codeTouched ? suggestCode(e.target.value, 'pascal') : v.code })} placeholder="Cyber Insurance" helperText="Shown to clients in the policy form." />
+          {isNew && <Input label="Code" value={v.code} onChange={(e) => { setCodeTouched(true); setV({ ...v, code: e.target.value }); }} placeholder="e.g. Cyber" helperText={CODE_HELP} />}
+          {isNew && <label className="text-[13px] font-semibold text-slate-600">Policy form<Dropdown value={v.formType} onChange={(e) => setV({ ...v, formType: e.target.value })} className={`${control} mt-1.5 w-full`}>{FORMS.map((f) => <option key={f}>{f}</option>)}</Dropdown><span className="mt-1 block text-[12px] font-normal text-slate-500">Which policy screen it opens. No special screen? Choose Other.</span></label>}
+          {isOtherForm && !isCatchAll && (
+            <Input label="Identified as" required value={v.category} onChange={(e) => setV({ ...v, category: e.target.value })} placeholder="e.g. Cyber" helperText="Types on the Other form share one screen; this tells their policies apart." />
+          )}
+          <Input label="Order" type="number" value={v.sortOrder} onChange={(e) => setV({ ...v, sortOrder: e.target.value })} helperText="Lower numbers show first." />
         </div>
         <Input label="Description" value={v.description} onChange={(e) => setV({ ...v, description: e.target.value })} />
         <label className="block text-[13px] font-semibold text-slate-600">Aliases (one per line)<textarea rows={2} value={v.aliases} onChange={(e) => setV({ ...v, aliases: e.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-900/[0.12] px-3 py-2 text-[13.5px] font-normal" /></label>
         <div className="space-y-2">
           <p className="text-[13px] font-semibold text-slate-600">Sub-types</p>
-          {subs.map((s, i) => (
+          {!canHaveSubTypes && (
+            <p className="text-[12px] text-slate-500">
+              {isOtherForm ? 'Types on the Other form are identified as a whole, so they have no sub-types.' : `The ${v.formType} policy screen has no sub-type choice, so this type has no sub-types.`}
+            </p>
+          )}
+          {subs.map((s, i) => !canHaveSubTypes && !existing.has(s.code) ? null : (
             <div key={i} className="flex flex-wrap items-center gap-2">
               <input aria-label="Sub-type code" value={s.code} disabled={existing.has(s.code)} onChange={(e) => setSubs(subs.map((x, n) => (n === i ? { ...x, code: e.target.value } : x)))} placeholder="Code (stored value)" className={`${control} w-44`} />
               <input aria-label="Sub-type name" value={s.name} onChange={(e) => setSubs(subs.map((x, n) => (n === i ? { ...x, name: e.target.value } : x)))} placeholder="Name" className={`${control} flex-1`} />
@@ -304,8 +362,12 @@ function TypeModal({ type, onClose, onSaved }: { type: IType | 'new' | null; onC
               {!existing.has(s.code) && <Button type="button" size="sm" variant="ghost" onClick={() => setSubs(subs.filter((_, n) => n !== i))}>Remove</Button>}
             </div>
           ))}
-          <Button type="button" size="sm" variant="outline" onClick={() => setSubs([...subs, { code: '', name: '', aliases: [], active: true }])}><Plus className="w-3.5 h-3.5 mr-1" />Add sub-type</Button>
-          <p className="text-[12px] text-slate-500">A saved sub-type code can't be removed or renamed (policies may store it); deactivate it instead.</p>
+          {canHaveSubTypes && (
+            <>
+              <Button type="button" size="sm" variant="outline" onClick={() => setSubs([...subs, { code: '', name: '', aliases: [], active: true }])}><Plus className="w-3.5 h-3.5 mr-1" />Add sub-type</Button>
+              <p className="text-[12px] text-slate-500">A saved sub-type code can't be removed or renamed (policies may store it); deactivate it instead.</p>
+            </>
+          )}
         </div>
         <label className="flex items-center gap-2 text-[13px] text-slate-700"><input type="checkbox" checked={v.active} onChange={(e) => setV({ ...v, active: e.target.checked })} />Active</label>
         {error && <p role="alert" className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-[13px]">{error}</p>}

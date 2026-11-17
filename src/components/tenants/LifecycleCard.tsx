@@ -142,9 +142,16 @@ export const LifecycleCard: React.FC<{ detail: TenantDetail; onChanged: () => Pr
         </div>
 
         {lifecycle.state === 'TRIAL_EXPIRED' && (
-          <p className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800">
-            The company is blocked. Its data is kept until {formatDate(lifecycle.retentionEndsAt ?? undefined)}; then it becomes eligible for cleanup. You can extend the trial or activate a plan.
-          </p>
+          <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 flex flex-col sm:flex-row sm:items-center gap-3">
+            <p className="flex-1">
+              The company is blocked. Its data is kept until {formatDate(lifecycle.retentionEndsAt ?? undefined)}; after that you can delete it permanently here. Until then you can extend the trial or activate a plan.
+            </p>
+            {!lifecycle.convertedAt && (
+              <Button size="sm" variant="outline" disabled title={`Available after ${formatDate(lifecycle.retentionEndsAt ?? undefined)} (retention period)`}>
+                <Trash2 className="w-4 h-4 mr-1.5" /> Delete permanently
+              </Button>
+            )}
+          </div>
         )}
 
         {canDelete && (
