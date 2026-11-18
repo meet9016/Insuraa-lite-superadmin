@@ -107,3 +107,55 @@ export function workspaceLabel(status?: string | null): string {
       return stateLabel(status);
   }
 }
+
+// ---------------- CRM helpers ----------------
+
+/**
+ * "Just now", "12 min ago", "2 hours ago", "Yesterday", "5 days ago", "3 weeks ago", "4 months ago",
+ * or for the future "in 2 hours", "Tomorrow", "in 3 days". Beyond the first hour, days are counted
+ * as calendar days in the viewer's time zone.
+ */
+export function timeAgo(value?: string | Date | null, now = new Date()): string {
+  if (!value) return '—';
+  const d = new Date(value);
+  const diff = now.getTime() - d.getTime();
+  const future = diff < 0;
+  const abs = Math.abs(diff);
+  const min = Math.round(abs / 60_000);
+  if (min < 1) return future ? 'in a moment' : 'Just now';
+  if (min < 60) return future ? `in ${min} min` : `${min} min ago`;
+  const hours = Math.round(abs / 3_600_000);
+  const startOf = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const days = Math.round(Math.abs(startOf(now) - startOf(d)) / 86_400_000);
+  if (days === 0) return future ? `in ${hours} hour${hours === 1 ? '' : 's'}` : `${hours} hour${hours === 1 ? '' : 's'} ago`;
+  if (days === 1) return future ? 'Tomorrow' : 'Yesterday';
+  if (days < 14) return future ? `in ${days} days` : `${days} days ago`;
+  if (days < 60) return future ? `in ${Math.round(days / 7)} weeks` : `${Math.round(days / 7)} weeks ago`;
+  if (days < 365) return future ? `in ${Math.round(days / 30)} months` : `${Math.round(days / 30)} months ago`;
+  const years = Math.round(days / 365);
+  return future ? `in ${years} year${years === 1 ? '' : 's'}` : `${years} year${years === 1 ? '' : 's'} ago`;
+}
+
+/** Badge colour for how recently a client used Insuraa (7-day active window, like the backend). */
+export function activityVariant(lastActiveAt?: string | null): 'success' | 'warning' | 'danger' | 'neutral' {
+  if (!lastActiveAt) return 'neutral';
+  const days = (Date.now() - new Date(lastActiveAt).getTime()) / 86_400_000;
+  return days <= 7 ? 'success' : days <= 30 ? 'warning' : 'danger';
+}
+
+export const INTERACTION_LABELS: Record<string, string> = { CALL: 'Call', WHATSAPP: 'WhatsApp', EMAIL: 'Email', MEETING: 'Meeting', OTHER: 'Other' };
+
+export const STAFF_ROLE_LABELS: Record<string, string> = { sales_executive: 'Sales executive' };
+
+/** A Date as the value of an <input type="datetime-local"> in the viewer's time zone. */
+export function toLocalInput(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+/** The value of a datetime-local input (viewer's time zone) as an ISO (UTC) string for the API. */
+export function fromLocalInput(value: string): string | undefined {
+  if (!value) return undefined;
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? undefined : d.toISOString();
+}

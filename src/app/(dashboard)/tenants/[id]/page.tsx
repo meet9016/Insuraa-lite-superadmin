@@ -1,21 +1,34 @@
 /**
  * One client's page for the super admin (GET /v1/platform/tenants/:id).
  *
+ * Layout: a header (name, state, plan, assigned sales executive, actions), then tabs so only one
+ * topic shows at a time (the tab is kept in the URL, ?tab=):
+ *   Overview        sales & engagement, plan & usage, company, primary contact
+ *   Notes           the interaction timeline and follow-ups (ActivityNotes)
+ *   Users           members (with last activity / login in this client) and invitations
+ *   Billing         subscriptions and payments
+ *   Lifecycle       trial and retention dates, allowances, history, permanent deletion
+ *   Infrastructure  workspace, Atlas resources and provisioning jobs
+ * A red dot marks Lifecycle / Infrastructure when they need a decision.
+ *
  * Shows the lifecycle (<LifecycleCard>: state, trial and retention dates, policy/AI allowances,
  * history, permanent deletion), plan and usage, company (address, verified GST) and owner,
  * subscriptions and payments. Actions are shown only when the client's state allows them:
  * extend the trial, suspend / reactivate, activate a plan with an offline payment (the same client
  * and database continue). Each action reloads the page data.
  * Infrastructure, provisioning jobs, members and invitations are in <TenantOperations>.
+ * Sales: <EngagementCard> (last activity and login, assigned sales executive with Assign /
+ * Change, last interaction, next follow-up, each user's activity) and <ActivityNotes> (the
+ * interaction timeline with notes and follow-ups, components/crm).
  */
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, Building2, CalendarPlus, CreditCard, PauseCircle, PlayCircle, RefreshCw } from 'lucide-react';
 import api, { getErrorMessage } from '@/lib/api';
-import { Plan, TenantDetail } from '@/types';
+import { Plan, StaffRef, TenantDetail } from '@/types';
 import { Card, CardHeader, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -24,14 +37,37 @@ import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { TenantOperations } from '@/components/tenants/TenantOperations';
 import { LifecycleCard } from '@/components/tenants/LifecycleCard';
+import { EngagementCard } from '@/components/crm/EngagementCard';
+import { ActivityNotes } from '@/components/crm/ActivityNotes';
+import { AssignStaffModal } from '@/components/crm/AssignStaffModal';
+import { Tabs, TabItem } from '@/components/ui/Tabs';
 import { formatDate, formatDateTime, formatPaise, stateLabel, tenantStatusVariant } from '@/lib/utils';
 
-type Dialog = 'extend' | 'plan' | 'suspend' | null;
+type Dialog = 'extend' | 'plan' | 'suspend' | 'assign' | null;
+type Tab = 'overview' | 'notes' | 'users' | 'billing' | 'lifecycle' | 'infrastructure';
+const TABS: Tab[] = ['overview', 'notes', 'users', 'billing', 'lifecycle', 'infrastructure'];
+/** States where the Lifecycle tab holds a decision (extend, convert, or delete). */
+const LIFECYCLE_ATTENTION = ['TRIAL_EXPIRING', 'TRIAL_EXPIRED', 'CLEANUP_ELIGIBLE', 'DELETION_IN_PROGRESS', 'PROVISIONING_FAILED'];
 
 export default function TenantDetailPage() {
+  return (
+    <Suspense fallback={null}>
+      <TenantDetailView />
+    </Suspense>
+  );
+}
+
+function TenantDetailView() {
   const { id } = useParams<{ id: string }>();
+  const params = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const tab = (TABS.find((t) => t === params.get('tab')) ?? 'overview') as Tab;
+  const setTab = (t: Tab) => router.replace(t === 'overview' ? pathname : `${pathname}?tab=${t}`, { scroll: false });
+  const [notesCount, setNotesCount] = useState<number | undefined>(undefined);
   const [detail, setDetail] = useState<TenantDetail | null>(null);
   const [plans, setPlans] = useState<Plan[]>([]);
+  const [staffOptions, setStaffOptions] = useState<StaffRef[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -48,9 +84,11 @@ export default function TenantDetailPage() {
     setLoading(true);
     setLoadError(null);
     try {
-      const [d, p] = await Promise.all([api.get(`/v1/platform/tenants/${id}`), api.get('/v1/platform/plans')]);
+      const [d, p, s] = await Promise.all([api.get(`/v1/platform/tenants/${id}`), api.get('/v1/platform/plans'), api.get('/v1/platform/staff/options').catch(() => null)]);
       setDetail(d.data.data);
       setPlans((p.data.data as Plan[]).filter((x) => x.isActive));
+      setStaffOptions(s?.data.data ?? []);
+      api.get(`/v1/platform/crm/clients/${id}/notes`, { params: { limit: 1 } }).then((r) => setNotesCount(r.data.meta?.total ?? 0), () => undefined);
     } catch (err) {
       setLoadError(getErrorMessage(err, 'Failed to load client.'));
     } finally {
@@ -100,22 +138,36 @@ export default function TenantDetailPage() {
   const address = tenant.contact?.address;
   const selectedPlan = plans.find((p) => p._id === planForm.planId);
 
+  const planName = tenant.currentPlanId && typeof tenant.currentPlanId === 'object' ? tenant.currentPlanId.name : subscriptions.find((s) => s.status === 'active')?.planSnapshot.name ?? null;
+  const workspace = (tenant as { infra?: { status?: string } }).infra?.status ?? 'LEGACY_SHARED';
+  const tabs: TabItem<Tab>[] = [
+    { value: 'overview', label: 'Overview' },
+    { value: 'notes', label: 'Notes', count: notesCount },
+    { value: 'users', label: 'Users', count: detail.members.filter((m) => m.status === 'active').length },
+    { value: 'billing', label: 'Billing' },
+    { value: 'lifecycle', label: 'Lifecycle', alert: LIFECYCLE_ATTENTION.includes(lifecycle.state) },
+    { value: 'infrastructure', label: 'Infrastructure', alert: workspace === 'FAILED_NEEDS_REVIEW' },
+  ];
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <Link href="/tenants" className="inline-flex items-center text-xs font-semibold text-slate-500 hover:text-primary-600">
         <ArrowLeft className="w-3.5 h-3.5 mr-1" /> All clients
       </Link>
 
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-        <div>
-          <h1 className="text-[26px] sm:text-[28px] font-semibold tracking-tight text-slate-900 flex items-center gap-2">
+      <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-[26px] sm:text-[28px] font-semibold tracking-tight text-slate-900 flex flex-wrap items-center gap-2">
             <Building2 className="w-6 h-6 text-primary-600" />
-            <span>{tenant.name}</span>
+            <span className="min-w-0 break-words">{tenant.name}</span>
             <Badge variant={tenantStatusVariant(lifecycle.state)}>{stateLabel(lifecycle.state)}</Badge>
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            {tenant.slug} · created {formatDate(tenant.createdAt)}
-            {lifecycle.suspendedReason && <> · reason: {lifecycle.suspendedReason}</>}
+            {planName ? `${planName} plan` : 'No paid plan'}
+            {' · '}
+            {detail.crm.assignedStaff ? `looked after by ${detail.crm.assignedStaff.name}` : 'no sales executive'}
+            {' · '}client since {formatDate(tenant.createdAt)}
+            {lifecycle.suspendedReason && <> · suspended: {lifecycle.suspendedReason}</>}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -126,7 +178,7 @@ export default function TenantDetailPage() {
           )}
           {canActivatePlan && (
             <Button size="sm" onClick={() => { setError(null); setPlanForm({ planId: plans[0]?._id ?? '', periods: '1', amountRupees: plans[0] ? String(plans[0].priceInPaise / 100) : '', note: '' }); setDialog('plan'); }}>
-              <CreditCard className="w-4 h-4 mr-1.5" /> Activate plan
+              <CreditCard className="w-4 h-4 mr-1.5" /> {state === 'ACTIVE_PAID' ? 'Renew / change plan' : 'Activate plan'}
             </Button>
           )}
           {state === 'SUSPENDED' && (
@@ -135,7 +187,7 @@ export default function TenantDetailPage() {
             </Button>
           )}
           {canSuspend && (
-            <Button variant="danger" size="sm" onClick={() => { setError(null); setReason(''); setDialog('suspend'); }}>
+            <Button variant="outline" size="sm" className="text-rose-700" onClick={() => { setError(null); setReason(''); setDialog('suspend'); }}>
               <PauseCircle className="w-4 h-4 mr-1.5" /> Suspend
             </Button>
           )}
@@ -145,59 +197,86 @@ export default function TenantDetailPage() {
       {notice && <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs" role="status">{notice}</div>}
       {error && !dialog && <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">{error}</div>}
 
-      <LifecycleCard detail={detail} onChanged={load} />
+      <Tabs label="Client sections" items={tabs} value={tab} onChange={setTab} />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card>
-          <CardHeader><h3>Plan & usage</h3></CardHeader>
-          <CardContent className="space-y-2 text-xs">
-            <Row label="Plan" value={tenant.currentPlanId && typeof tenant.currentPlanId === 'object' ? tenant.currentPlanId.name : subscriptions.find((s) => s.status === 'active')?.planSnapshot.name ?? 'None (trial)'} />
-            <Row label="Users" value={`${tenant.usage.users} of ${tenant.limits.maxUsers ?? 'unlimited'}`} />
-            <Row label="Customers" value={`${tenant.usage.customers} of ${tenant.limits.maxCustomers ?? 'unlimited'}`} />
-            <Row label="Customers added in trial" value={trialSummary.customersCreatedDuringTrial === null ? '—' : String(trialSummary.customersCreatedDuringTrial)} />
-          </CardContent>
-        </Card>
+      {tab === 'overview' && (
+        <div className="space-y-5">
+          <EngagementCard activity={detail.activity} crm={detail.crm} assignedStaff={detail.crm.assignedStaff} onAssign={() => { setError(null); setDialog('assign'); }} />
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <Card>
+              <CardHeader><h3>Plan &amp; usage</h3></CardHeader>
+              <CardContent className="space-y-2 text-xs">
+                <Row label="Plan" value={planName ?? 'None (trial)'} />
+                {lifecycle.trialEndsAt && ['ACTIVE_TRIAL', 'TRIAL_EXPIRING', 'TRIAL_EXPIRED', 'CLEANUP_ELIGIBLE'].includes(lifecycle.state) && <Row label="Trial ends" value={formatDateTime(lifecycle.trialEndsAt)} />}
+                {subscriptions.find((x) => x.status === 'active') && <Row label="Paid until" value={formatDate(subscriptions.find((x) => x.status === 'active')!.currentPeriodEnd)} />}
+                <Row label="Users" value={`${tenant.usage.users} of ${tenant.limits.maxUsers ?? 'unlimited'}`} />
+                <Row label="Customers" value={`${tenant.usage.customers} of ${tenant.limits.maxCustomers ?? 'unlimited'}`} />
+                <Row label="Policies" value={`${tenant.entitlements.policies.used} of ${tenant.entitlements.policies.assigned ?? 'unlimited'}`} />
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader><h3>Primary contact</h3></CardHeader>
+              <CardContent className="space-y-2 text-xs">
+                <Row label="Name" value={owner?.name ?? 'Invitation pending'} />
+                <Row label="Email" value={owner?.email} />
+                <Row label="Phone" value={owner?.phone || tenant.contact?.phone || '—'} />
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader><h3>Company</h3></CardHeader>
+              <CardContent className="space-y-2 text-xs">
+                <Row label="Phone" value={tenant.contact?.phone || '—'} />
+                <Row label="GST" value={tenant.contact?.gstNumber ? `${tenant.contact.gstNumber}${tenant.contact.gstVerifiedAt ? ' (verified)' : ''}` : '—'} />
+                <Row label="Address" value={address ? `${address.line1}${address.line2 ? `, ${address.line2}` : ''}, ${address.city}, ${address.state} ${address.pincode}, ${address.country}` : '—'} />
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      )}
 
-        <Card>
-          <CardHeader><h3>Company</h3></CardHeader>
-          <CardContent className="space-y-2 text-xs">
-            <Row label="Phone" value={tenant.contact?.phone || '—'} />
-            <Row label="GST" value={tenant.contact?.gstNumber ? `${tenant.contact.gstNumber}${tenant.contact.gstVerifiedAt ? ' (verified)' : ''}` : '—'} />
-            <Row label="Address" value={address ? `${address.line1}${address.line2 ? `, ${address.line2}` : ''}, ${address.city}, ${address.state} ${address.pincode}, ${address.country}` : '—'} />
-          </CardContent>
-        </Card>
+      {tab === 'notes' && <ActivityNotes clientId={id} clientName={tenant.name} onChanged={() => { load(); }} />}
 
-        <Card>
-          <CardHeader><h3>Owner</h3></CardHeader>
-          <CardContent className="space-y-2 text-xs">
-            <Row label="Name" value={owner?.name ?? 'Invitation pending'} />
-            <Row label="Email" value={owner?.email} />
-            <Row label="Phone" value={owner?.phone || '—'} />
-            <Row label="Last login" value={owner?.lastLoginAt ? formatDateTime(owner.lastLoginAt) : 'Never'} />
-          </CardContent>
-        </Card>
-      </div>
+      {tab === 'users' && <TenantOperations tenantId={id} section="people" />}
 
-      <TenantOperations tenantId={id} />
+      {tab === 'billing' && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <Card>
+            <CardHeader><h3>Subscriptions</h3></CardHeader>
+            <SimpleTable
+              head={['Plan', 'Status', 'Period', 'Via']}
+              rows={subscriptions.map((s) => [s.planSnapshot.name, s.status, `${formatDate(s.currentPeriodStart)} – ${formatDate(s.currentPeriodEnd)}`, s.gateway])}
+              empty="No subscriptions yet."
+            />
+          </Card>
+          <Card>
+            <CardHeader><h3>Payments</h3></CardHeader>
+            <SimpleTable
+              head={['Amount', 'Status', 'Date', 'Note']}
+              rows={payments.map((p) => [formatPaise(p.amountInPaise), p.status, formatDate(p.paidAt ?? p.createdAt), p.note || '—'])}
+              empty="No payments yet."
+            />
+          </Card>
+        </div>
+      )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card>
-          <CardHeader><h3>Subscriptions</h3></CardHeader>
-          <SimpleTable
-            head={['Plan', 'Status', 'Period', 'Via']}
-            rows={subscriptions.map((s) => [s.planSnapshot.name, s.status, `${formatDate(s.currentPeriodStart)} – ${formatDate(s.currentPeriodEnd)}`, s.gateway])}
-            empty="No subscriptions yet."
-          />
-        </Card>
-        <Card>
-          <CardHeader><h3>Payments</h3></CardHeader>
-          <SimpleTable
-            head={['Amount', 'Status', 'Date', 'Note']}
-            rows={payments.map((p) => [formatPaise(p.amountInPaise), p.status, formatDate(p.paidAt ?? p.createdAt), p.note || '—'])}
-            empty="No payments yet."
-          />
-        </Card>
-      </div>
+      {tab === 'lifecycle' && (
+        <div className="space-y-5">
+          <LifecycleCard detail={detail} onChanged={load} />
+          <p className="text-[12px] text-slate-500">Customers added during the trial: {trialSummary.customersCreatedDuringTrial === null ? '—' : trialSummary.customersCreatedDuringTrial}</p>
+        </div>
+      )}
+
+      {tab === 'infrastructure' && <TenantOperations tenantId={id} section="infrastructure" />}
+
+      <AssignStaffModal
+        isOpen={dialog === 'assign'}
+        tenantIds={[id]}
+        clientLabel={tenant.name}
+        currentStaffId={detail.crm.assignedStaff?.id ?? null}
+        staffOptions={staffOptions}
+        onClose={() => setDialog(null)}
+        onDone={(message) => { setDialog(null); setNotice(message); load(); }}
+      />
 
       <Modal isOpen={dialog === 'extend'} onClose={() => setDialog(null)} title="Extend trial" description="Adds days from today or from the current end date, whichever is later.">
         <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); run(() => api.post(`/v1/platform/tenants/${id}/extend-trial`, { days: Number(days) }), `Trial extended by ${days} days.`); }}>

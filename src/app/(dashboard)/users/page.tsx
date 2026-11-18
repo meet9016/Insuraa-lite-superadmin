@@ -133,8 +133,8 @@ export default function UsersPage() {
                         {isSelf && <span className="ml-1.5 text-[12px] font-bold text-primary-700 bg-primary-50 px-1.5 py-0.5 rounded">You</span>}
                       </td>
                       <td className="px-5 py-3.5 text-xs text-slate-500">{u.email}</td>
-                      <td className="px-5 py-3.5"><Badge variant={u.isSuperAdmin ? 'primary' : 'neutral'}>{u.isSuperAdmin ? 'Super admin' : 'Client user'}</Badge></td>
-                      <td className="px-5 py-3.5 text-xs">{u.isSuperAdmin ? '—' : u.workspaceCount ?? 0}</td>
+                      <td className="px-5 py-3.5"><Badge variant={u.isSuperAdmin ? 'primary' : u.platformRole ? 'info' : 'neutral'}>{u.isSuperAdmin ? 'Super admin' : u.platformRole ? 'Insuraa staff' : 'Client user'}</Badge></td>
+                      <td className="px-5 py-3.5 text-xs">{u.isSuperAdmin || u.platformRole ? '—' : u.workspaceCount ?? 0}</td>
                       <td className="px-5 py-3.5"><Badge variant={u.status === 'active' ? 'success' : 'danger'}>{u.status === 'active' ? 'Active' : 'Blocked'}</Badge></td>
                       <td className="px-5 py-3.5 text-xs text-slate-500">{u.lastLoginAt ? formatDateTime(u.lastLoginAt) : 'Never'}</td>
                       <td className="px-5 py-3.5 text-xs text-slate-500">{formatDate(u.createdAt)}</td>

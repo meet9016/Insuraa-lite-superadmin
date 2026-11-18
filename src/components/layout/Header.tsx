@@ -11,6 +11,8 @@ import { usePathname, useRouter } from 'next/navigation';
 import { Menu, Search, ChevronRight } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { ThemeSwitch } from './ThemeSwitch';
+import { isStaff } from '@/lib/roles';
+import { STAFF_ROLE_LABELS } from '@/lib/utils';
 
 interface HeaderProps {
   onToggleSidebar: () => void;
@@ -20,6 +22,10 @@ const PAGES: [RegExp, string][] = [
   [/^\/$/, 'Overview'],
   [/^\/tenants\/[^/]+/, 'Client'],
   [/^\/tenants/, 'Clients'],
+  [/^\/clients\/[^/]+/, 'Client'],
+  [/^\/clients/, 'My clients'],
+  [/^\/follow-ups/, 'Follow-ups'],
+  [/^\/staff/, 'Staff'],
   [/^\/users/, 'Users'],
   [/^\/plans/, 'Plans'],
   [/^\/masters/, 'Insurance masters'],
@@ -36,11 +42,13 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
   const pathname = usePathname();
   const [query, setQuery] = useState('');
   const title = pageTitle(pathname);
+  const staff = isStaff(user);
+  const listPath = staff ? '/clients' : '/tenants';
 
   const search = (e: React.FormEvent) => {
     e.preventDefault();
     const q = query.trim();
-    router.push(q ? `/tenants?search=${encodeURIComponent(q)}` : '/tenants');
+    router.push(q ? `${listPath}?search=${encodeURIComponent(q)}` : listPath);
   };
 
   return (
@@ -51,7 +59,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
         </button>
 
         <div className="flex items-center gap-1.5 min-w-0 text-[13px] font-semibold text-slate-500">
-          <span className="px-2 py-1.5 truncate">Super Admin</span>
+          <span className="px-2 py-1.5 truncate">{staff ? 'Insuraa' : 'Super Admin'}</span>
           {title && (
             <>
               <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
@@ -67,7 +75,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search clients by company name…"
+            placeholder={staff ? 'Search my clients…' : 'Search clients by company, owner or phone…'}
             aria-label="Search clients"
             className="flex-1 min-w-0 bg-transparent text-[13.5px] font-medium text-slate-900 placeholder:text-slate-500 outline-none"
           />
@@ -80,7 +88,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
           <span className="w-10 h-10 rounded-full bg-tile-1 text-slate-900 font-bold text-[13px] flex items-center justify-center">{user?.name ? user.name.charAt(0).toUpperCase() : 'S'}</span>
           <span className="hidden xl:block leading-tight">
             <span className="block text-[13px] font-semibold text-slate-900">{user?.name || 'Super Admin'}</span>
-            <span className="block text-[13px] text-slate-500">Super admin</span>
+            <span className="block text-[13px] text-slate-500">{staff ? STAFF_ROLE_LABELS[user?.platformRole ?? ''] ?? 'Staff' : 'Super admin'}</span>
           </span>
         </div>
       </div>

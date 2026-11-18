@@ -137,7 +137,7 @@ export const LifecycleCard: React.FC<{ detail: TenantDetail; onChanged: () => Pr
           <Row label="Converted to paid" value={lifecycle.convertedAt ? formatDate(lifecycle.convertedAt) : 'No'} />
           <Row label="Created by" value={tenant.origin === 'registration' ? 'Self-registration' : tenant.origin === 'superadmin' ? 'Super Admin' : tenant.origin ?? '—'} />
           <Row label="Policies used" value={e ? `${e.policies.used} of ${e.policies.assigned ?? 'unlimited'}` : '—'} />
-          <Row label="AI credits used" value={e ? `${e.aiCredits.used} of ${e.aiCredits.assigned ?? 'unlimited'}` : '—'} />
+          <Row label="Policy credits used" value={e ? `${e.aiCredits.used} of ${e.aiCredits.assigned ?? 'unlimited'}` : '—'} />
           {lifecycle.suspendedReason && <Row label="Suspended because" value={lifecycle.suspendedReason} />}
         </div>
 

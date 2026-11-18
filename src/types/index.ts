@@ -10,6 +10,8 @@ export interface User {
   email: string;
   phone?: string;
   isSuperAdmin: boolean;
+  /** Insuraa staff (e.g. a sales executive): CRM only, for their assigned clients. */
+  platformRole?: PlatformStaffRole | null;
   status: 'active' | 'blocked';
   mustChangePassword?: boolean;
   lastLoginAt?: string;
@@ -18,6 +20,8 @@ export interface User {
   createdAt: string;
   updatedAt: string;
 }
+
+export type PlatformStaffRole = 'sales_executive';
 
 /** The client's lifecycle: one state, decided by the backend (tenantLifecycle.ts). */
 export type LifecycleState =
@@ -82,6 +86,12 @@ export interface Limits {
   maxCustomers: number | null;
 }
 
+/** A plan limits users and policy credits per billing period (one per policy PDF read); null = unlimited. */
+export interface PlanLimits {
+  maxUsers: number | null;
+  policyCredits?: number | null;
+}
+
 export interface Tenant {
   _id: string;
   name: string;
@@ -103,8 +113,35 @@ export interface Tenant {
   limits: Limits;
   usage: { users: number; customers: number };
   contact?: { phone?: string; gstNumber?: string; gstVerifiedAt?: string | null; address?: Address | null };
+  /** Client list only: the staff member looking after the client, the current subscription, usage and CRM summaries. */
+  assignedStaff?: StaffRef | null;
+  subscription?: SubscriptionRef | null;
+  activity?: ClientActivity;
+  crm?: ClientCrmSummary;
   createdAt: string;
   updatedAt: string;
+}
+
+/** When the client's own users last signed in / used Insuraa (any user of the company). */
+export interface ClientActivity {
+  lastLoginAt: string | null;
+  lastActiveAt: string | null;
+}
+export interface ClientCrmSummary {
+  assignedAt: string | null;
+  lastInteractionAt: string | null;
+  nextFollowUpAt: string | null;
+}
+export interface StaffRef {
+  id: string;
+  name: string;
+  email: string;
+  status: 'active' | 'blocked';
+}
+export interface SubscriptionRef {
+  status: string;
+  currentPeriodEnd: string | null;
+  planName: string | null;
 }
 
 export interface Plan {
@@ -115,7 +152,7 @@ export interface Plan {
   priceInPaise: number;
   currency: string;
   interval: 'month' | 'year';
-  limits: Limits;
+  limits: PlanLimits;
   features: string[];
   isActive: boolean;
   isPublic: boolean;
@@ -150,6 +187,9 @@ export interface Membership {
   status: 'invited' | 'active' | 'suspended' | 'disabled';
   userId: Pick<User, '_id' | 'name' | 'email' | 'lastLoginAt'>;
   joinedAt?: string;
+  /** This user's sign-in / activity in THIS client. */
+  lastLoginAt?: string | null;
+  lastActiveAt?: string | null;
 }
 
 export interface TenantDetail {
@@ -171,6 +211,8 @@ export interface TenantDetail {
     history: Array<{ from: LifecycleState | null; to: LifecycleState; at: string; actor: { kind: string; id?: string | null }; reason?: string | null }>;
   };
   trialSummary: { customersCreatedDuringTrial: number | null };
+  activity: ClientActivity;
+  crm: ClientCrmSummary & { assignedStaff: StaffRef | null };
   subscriptions: Subscription[];
   payments: Payment[];
 }
@@ -274,6 +316,9 @@ export interface MemberView {
   role: string;
   status: 'invited' | 'active' | 'suspended' | 'disabled';
   joinedAt: string | null;
+  /** This user's sign-in / activity in this client (null when not recorded yet). */
+  lastLoginAt: string | null;
+  lastActiveAt: string | null;
   permissions: string[];
 }
 
@@ -301,4 +346,130 @@ export interface ApiResponse<T = unknown> {
     totalPages?: number;
   };
   errors?: Array<{ field: string; message: string }>;
+}
+
+// ---------------- CRM (staff, notes, follow-ups) ----------------
+
+export type InteractionType = 'CALL' | 'WHATSAPP' | 'EMAIL' | 'MEETING' | 'OTHER';
+export const INTERACTION_TYPES: InteractionType[] = ['CALL', 'WHATSAPP', 'EMAIL', 'MEETING', 'OTHER'];
+export type FollowUpStatus = 'PENDING' | 'COMPLETED' | 'CANCELLED';
+
+export interface NamedRef {
+  id: string;
+  name: string;
+}
+
+/** One recorded interaction (GET /v1/platform/crm/clients/:id/notes). Notes are never edited. */
+export interface ClientNote {
+  id: string;
+  tenantId: string;
+  body: string;
+  interactionType: InteractionType;
+  interactedAt: string;
+  author: NamedRef;
+  completesFollowUpOf: string | null;
+  createdAt: string;
+  followUp: {
+    dueAt: string;
+    status: FollowUpStatus;
+    reason: string | null;
+    overdue: boolean;
+    assignee: NamedRef | null;
+    closedAt: string | null;
+    closedBy: NamedRef | null;
+    outcomeNoteId: string | null;
+  } | null;
+}
+
+/** A follow-up row (GET /v1/platform/crm/follow-ups): the note plus its client. */
+export interface FollowUpItem extends ClientNote {
+  followUp: NonNullable<ClientNote['followUp']>;
+  client: { id: string; name: string; lastInteractionAt: string | null };
+}
+
+export type FollowUpView = 'today' | 'overdue' | 'upcoming' | 'pending' | 'completed' | 'cancelled';
+
+/** A client as staff see it (GET /v1/platform/crm/clients): no infrastructure. */
+export interface CrmClient {
+  id: string;
+  name: string;
+  slug: string;
+  origin: string | null;
+  createdAt: string;
+  owner: { name: string; email: string; phone: string | null } | null;
+  contact: { phone: string | null; gstNumber?: string | null; address?: Address | null };
+  lifecycleState: LifecycleState;
+  trialEndsAt: string | null;
+  trialDaysLeft: number | null;
+  plan: { name: string; code: string } | null;
+  subscription: SubscriptionRef | null;
+  usage: { users: number; customers: number };
+  assignedStaff: StaffRef | null;
+  activity: ClientActivity;
+  crm: ClientCrmSummary;
+}
+
+export interface CrmClientDetail extends CrmClient {
+  users: Array<{ name: string; email: string | null; role: string; status: string; lastLoginAt: string | null; lastActiveAt: string | null }>;
+}
+
+export interface ClientBrief {
+  id: string;
+  name: string;
+  lifecycleState: LifecycleState;
+  lastActiveAt: string | null;
+  lastInteractionAt: string | null;
+  nextFollowUpAt: string | null;
+}
+
+export interface EngagementCounts {
+  total: number;
+  active: number;
+  inactive: number;
+  neverLoggedIn: number;
+}
+
+/** GET /v1/platform/crm/dashboard */
+export interface CrmDashboard {
+  activeWindowDays: number;
+  clients: EngagementCounts;
+  followUps: { dueToday: number; overdue: number };
+  recentlyContacted: ClientBrief[];
+  needsAttention: ClientBrief[];
+  todayFollowUps: FollowUpItem[];
+  overdueFollowUps: FollowUpItem[];
+}
+
+export interface StaffWorkload {
+  assignedClients: number;
+  clientsContacted: number;
+  interactions: number;
+  completedFollowUps: number;
+  pendingFollowUps: number;
+  overdueFollowUps: number;
+}
+
+/** GET /v1/platform/sales-overview (super admin) */
+export interface SalesOverview {
+  periodDays: number;
+  activeWindowDays: number;
+  recentInteractionDays: number;
+  staff: { total: number; active: number };
+  clients: EngagementCounts & { assigned: number; unassigned: number; noRecentInteraction: number };
+  followUps: { dueToday: number; overdue: number };
+  performance: Array<{ staff: StaffRef } & StaffWorkload>;
+}
+
+/** GET /v1/platform/staff (super admin) */
+export interface StaffMember {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  role: PlatformStaffRole | null;
+  status: 'active' | 'blocked';
+  mustChangePassword: boolean;
+  lastLoginAt: string | null;
+  createdAt: string;
+  workload: StaffWorkload;
 }

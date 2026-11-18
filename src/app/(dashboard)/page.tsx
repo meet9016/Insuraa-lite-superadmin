@@ -2,7 +2,9 @@
  * Platform dashboard (GET /v1/platform/dashboard), laid out like the client app's overview:
  * a greeting, four pastel KPI tiles (clients, monthly recurring revenue, trial conversions in the
  * last 30 days, users and customers), clients by lifecycle state (only states that have clients;
- * each opens the filtered Clients list) and trials ending in the next 3 days.
+ * each opens the filtered Clients list) and trials ending in the next 3 days, then Sales &
+ * engagement (components/crm/SalesOverviewSection.tsx: client usage, follow-ups, staff performance).
+ * Insuraa staff (sales executives) get their own dashboard here instead (StaffDashboard).
  */
 'use client';
 
@@ -16,6 +18,9 @@ import { StatCard } from '@/components/ui/StatCard';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/context/AuthContext';
+import { isStaff } from '@/lib/roles';
+import { StaffDashboard } from '@/components/crm/StaffDashboard';
+import { SalesOverviewSection } from '@/components/crm/SalesOverviewSection';
 import { formatDate, formatNumber, formatPaise, stateLabel, tenantStatusVariant } from '@/lib/utils';
 
 const greeting = () => {
@@ -23,7 +28,12 @@ const greeting = () => {
   return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
 };
 
-export default function SuperAdminDashboard() {
+export default function DashboardPage() {
+  const { user } = useAuth();
+  return isStaff(user) ? <StaffDashboard /> : <SuperAdminDashboard />;
+}
+
+function SuperAdminDashboard() {
   const { user } = useAuth();
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -129,6 +139,8 @@ export default function SuperAdminDashboard() {
           </CardContent>
         </Card>
       </div>
+
+      <SalesOverviewSection />
     </div>
   );
 }

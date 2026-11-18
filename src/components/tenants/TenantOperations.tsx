@@ -20,10 +20,12 @@ import { InvitationView, MemberView, TenantInfrastructure } from '@/types';
 import { Card, CardHeader, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
-import { formatDate, formatDateTime, workspaceLabel, workspaceVariant } from '@/lib/utils';
+import { formatDate, formatDateTime, timeAgo, workspaceLabel, workspaceVariant } from '@/lib/utils';
 import { CleanupStatus, cleanupActive } from './CleanupStatus';
 
-export const TenantOperations: React.FC<{ tenantId: string }> = ({ tenantId }) => {
+/** section: 'infrastructure' (workspace + provisioning jobs), 'people' (members + invitations) or both. */
+export const TenantOperations: React.FC<{ tenantId: string; section?: 'all' | 'infrastructure' | 'people' }> = ({ tenantId, section = 'all' }) => {
+  const show = (part: 'infrastructure' | 'people') => section === 'all' || section === part;
   const [infra, setInfra] = useState<TenantInfrastructure | null>(null);
   const [members, setMembers] = useState<MemberView[]>([]);
   const [invitations, setInvitations] = useState<InvitationView[]>([]);
@@ -86,6 +88,7 @@ export const TenantOperations: React.FC<{ tenantId: string }> = ({ tenantId }) =
       {error && <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">{error}</div>}
       {notice && <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs">{notice}</div>}
 
+      {show('infrastructure') && (
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <span className="flex items-center gap-2 font-semibold text-slate-900"><Server className="w-4 h-4 text-primary-600" />Infrastructure</span>
@@ -181,18 +184,34 @@ export const TenantOperations: React.FC<{ tenantId: string }> = ({ tenantId }) =
           )}
         </CardContent>
       </Card>
+      )}
 
+      {show('people') && (
+      <>
       <Card>
-        <CardHeader><span className="flex items-center gap-2 font-semibold text-slate-900"><Users className="w-4 h-4 text-primary-600" />Members</span></CardHeader>
+        <CardHeader><span className="flex items-center gap-2 font-semibold text-slate-900"><Users className="w-4 h-4 text-primary-600" />Users</span></CardHeader>
         <CardContent>
+          <div className="overflow-x-auto">
           <table className="w-full text-left text-[13px] [&_th]:py-3 [&_th]:pr-4 [&_td]:py-3 [&_td]:pr-4">
+            <thead className="text-slate-500 text-[12px] border-b border-slate-900/[0.06]">
+              <tr><th>User</th><th>Role</th><th>Status</th><th>Last active</th><th>Last login</th><th /></tr>
+            </thead>
             <tbody className="divide-y divide-slate-900/[0.06]">
               {members.map((m) => (
                 <tr key={m.id}>
                   <td className="py-2"><p className="font-medium text-slate-900">{m.user?.name ?? '—'}</p><p className="text-slate-500">{m.user?.email}</p></td>
                   <td><Badge>{m.role}</Badge></td>
                   <td><Badge variant={m.status === 'active' ? 'success' : 'neutral'}>{m.status}</Badge></td>
-                  <td className="text-slate-500">{m.user?.lastLoginAt ? `last login ${formatDate(m.user.lastLoginAt)}` : 'never signed in'}</td>
+                  <td className="text-slate-600 whitespace-nowrap" title={m.lastActiveAt ? formatDateTime(m.lastActiveAt) : undefined}>{m.lastActiveAt ? timeAgo(m.lastActiveAt) : <span className="text-slate-400">—</span>}</td>
+                  <td className="text-slate-600 whitespace-nowrap">
+                    {m.lastLoginAt ? (
+                      <span title={formatDateTime(m.lastLoginAt)}>{timeAgo(m.lastLoginAt)}</span>
+                    ) : m.user?.lastLoginAt ? (
+                      <span title="Before login tracking per client started: the person's last sign-in to Insuraa">{formatDate(m.user.lastLoginAt)}<span className="block text-[11.5px] text-slate-400">earlier sign-in</span></span>
+                    ) : (
+                      <span className="text-slate-400">Never</span>
+                    )}
+                  </td>
                   <td className="text-right">
                     {m.role !== 'owner' && (m.status === 'active' ? (
                       <button className="text-rose-600 hover:underline" disabled={busy} onClick={() => act(() => api.patch(`/v1/platform/tenants/${tenantId}/members/${m.id}/status`, { status: 'disabled' }), 'Membership deactivated.', `Remove ${m.user?.name ?? 'this member'}'s access to this client?`)}>Deactivate</button>
@@ -204,6 +223,7 @@ export const TenantOperations: React.FC<{ tenantId: string }> = ({ tenantId }) =
               ))}
             </tbody>
           </table>
+          </div>
         </CardContent>
       </Card>
 
@@ -237,6 +257,8 @@ export const TenantOperations: React.FC<{ tenantId: string }> = ({ tenantId }) =
           )}
         </CardContent>
       </Card>
+      </>
+      )}
     </div>
   );
 };

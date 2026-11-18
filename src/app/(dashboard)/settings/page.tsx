@@ -8,7 +8,7 @@ import { useAuth } from '@/context/AuthContext';
 import { Settings } from 'lucide-react';
 import { Card, CardHeader, CardContent } from '@/components/ui/Card';
 import { ThemeSwitch } from '@/components/layout/ThemeSwitch';
-import { formatDate } from '@/lib/utils';
+import { formatDate, STAFF_ROLE_LABELS } from '@/lib/utils';
 
 const Row = ({ label, children }: { label: string; children: React.ReactNode }) => (
   <div className="flex items-center justify-between gap-4 py-3 text-[13.5px]">
@@ -27,7 +27,7 @@ export default function SettingsPage() {
           <Settings className="w-6 h-6 text-primary-600" />
           <span>Settings</span>
         </h1>
-        <p className="text-xs text-slate-500 mt-1">Your super admin account and this panel.</p>
+        <p className="text-xs text-slate-500 mt-1">Your account and this panel.</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -41,7 +41,7 @@ export default function SettingsPage() {
           <CardContent className="py-1 divide-y divide-slate-900/[0.06]">
             <Row label="Name">{user?.name ?? '—'}</Row>
             <Row label="Email">{user?.email ?? '—'}</Row>
-            <Row label="Role">Super admin</Row>
+            <Row label="Role">{user?.isSuperAdmin ? 'Super admin' : STAFF_ROLE_LABELS[user?.platformRole ?? ''] ?? 'Staff'}</Row>
             <Row label="Member since">{formatDate(user?.createdAt)}</Row>
           </CardContent>
         </Card>

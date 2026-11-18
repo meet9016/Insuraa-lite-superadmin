@@ -3,18 +3,20 @@
  * desktop), styled like the client app's sidebar.
  *
  * Layout, top to bottom:
- *   brand · Menu (Dashboard, Clients, Users, Plans) ·
- *   Platform (Provisioning, Atlas organizations, System health, Settings) ·
- *   footer: the admin's name and email, sign out, theme switch.
+ *   brand · Menu (Dashboard, Clients, Follow-ups, Users, Plans, Insurance masters) ·
+ *   Sales team (Staff) · Platform (Provisioning, Atlas organizations, System health, Settings) ·
+ *   footer: the signed-in person's name and email, sign out, theme switch.
+ * Insuraa staff (sales executives) see only: Dashboard, My clients, Follow-ups, Settings.
  */
 'use client';
 
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, Users, Building2, Server, CreditCard, Settings, LogOut, Shield, Cog, Cloud, X, Library } from 'lucide-react';
+import { LayoutDashboard, Users, Building2, Server, CreditCard, Settings, LogOut, Shield, Cog, Cloud, X, Library, CalendarClock, BadgeCheck } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
-import { cn } from '@/lib/utils';
+import { cn, STAFF_ROLE_LABELS } from '@/lib/utils';
+import { isStaff } from '@/lib/roles';
 import { ThemeSwitch } from './ThemeSwitch';
 
 export interface SidebarProps {
@@ -27,9 +29,19 @@ type Item = { name: string; href: string; icon: typeof Users };
 const MENU: Item[] = [
   { name: 'Dashboard', href: '/', icon: LayoutDashboard },
   { name: 'Clients', href: '/tenants', icon: Building2 },
+  { name: 'Follow-ups', href: '/follow-ups', icon: CalendarClock },
   { name: 'Users', href: '/users', icon: Users },
   { name: 'Plans', href: '/plans', icon: CreditCard },
   { name: 'Insurance masters', href: '/masters', icon: Library },
+];
+
+const SALES_TEAM: Item[] = [{ name: 'Staff', href: '/staff', icon: BadgeCheck }];
+
+const STAFF_MENU: Item[] = [
+  { name: 'Dashboard', href: '/', icon: LayoutDashboard },
+  { name: 'My clients', href: '/clients', icon: Building2 },
+  { name: 'Follow-ups', href: '/follow-ups', icon: CalendarClock },
+  { name: 'Settings', href: '/settings', icon: Settings },
 ];
 
 const PLATFORM: Item[] = [
@@ -46,6 +58,7 @@ const SectionHead = ({ children }: { children: React.ReactNode }) => <p classNam
 export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
   const pathname = usePathname();
   const { user, logout } = useAuth();
+  const staff = isStaff(user);
 
   const link = (item: Item) => {
     const Icon = item.icon;
@@ -94,14 +107,27 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
         </div>
 
         <nav className="flex-1 overflow-y-auto px-3 [scrollbar-width:none]" aria-label="Main">
-          <div className="py-4 border-b border-slate-900/[0.08] space-y-0.5">
-            <SectionHead>Menu</SectionHead>
-            {MENU.map(link)}
-          </div>
-          <div className="py-4 space-y-0.5">
-            <SectionHead>Platform</SectionHead>
-            {PLATFORM.map(link)}
-          </div>
+          {staff ? (
+            <div className="py-4 space-y-0.5">
+              <SectionHead>Menu</SectionHead>
+              {STAFF_MENU.map(link)}
+            </div>
+          ) : (
+            <>
+              <div className="py-4 border-b border-slate-900/[0.08] space-y-0.5">
+                <SectionHead>Menu</SectionHead>
+                {MENU.map(link)}
+              </div>
+              <div className="py-4 border-b border-slate-900/[0.08] space-y-0.5">
+                <SectionHead>Sales team</SectionHead>
+                {SALES_TEAM.map(link)}
+              </div>
+              <div className="py-4 space-y-0.5">
+                <SectionHead>Platform</SectionHead>
+                {PLATFORM.map(link)}
+              </div>
+            </>
+          )}
         </nav>
 
         <div className="border-t border-slate-900/[0.08] p-3 space-y-2">
@@ -110,6 +136,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
             <span className="min-w-0 flex-1">
               <span className="block text-[13px] font-semibold text-slate-900 truncate">{user?.name || 'Super Admin'}</span>
               <span className="block text-[13px] text-slate-500 truncate">{user?.email}</span>
+              {staff && <span className="block text-[12px] font-semibold text-primary-700 truncate">{STAFF_ROLE_LABELS[user?.platformRole ?? ''] ?? 'Staff'}</span>}
             </span>
             <button onClick={logout} title="Sign out" aria-label="Sign out" className="rounded-lg p-2 text-slate-500 hover:bg-rose-50 hover:text-rose-700 transition-colors">
               <LogOut className="w-4 h-4" />
