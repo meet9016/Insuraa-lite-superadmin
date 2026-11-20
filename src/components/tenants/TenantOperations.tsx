@@ -22,9 +22,12 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { formatDate, formatDateTime, timeAgo, workspaceLabel, workspaceVariant } from '@/lib/utils';
 import { CleanupStatus, cleanupActive } from './CleanupStatus';
+import { useConfirm } from '@/components/ui/ConfirmDialog';
+import { LoadingBlock } from '@/components/ui/States';
 
 /** section: 'infrastructure' (workspace + provisioning jobs), 'people' (members + invitations) or both. */
 export const TenantOperations: React.FC<{ tenantId: string; section?: 'all' | 'infrastructure' | 'people' }> = ({ tenantId, section = 'all' }) => {
+  const confirm = useConfirm();
   const show = (part: 'infrastructure' | 'people') => section === 'all' || section === part;
   const [infra, setInfra] = useState<TenantInfrastructure | null>(null);
   const [members, setMembers] = useState<MemberView[]>([]);
@@ -61,7 +64,7 @@ export const TenantOperations: React.FC<{ tenantId: string; section?: 'all' | 'i
   }, [infra, load]);
 
   const act = async (fn: () => Promise<unknown>, done: string, confirmText?: string) => {
-    if (confirmText && !confirm(confirmText)) return;
+    if (confirmText && !(await confirm({ title: 'Please confirm', message: confirmText, confirmLabel: 'Continue', tone: /(delete|remove|revoke|disable|clean ?up|stop|block|suspend|cancel)/i.test(confirmText) ? 'danger' : 'primary' }))) return;
     setBusy(true);
     setError(null);
     setNotice(null);
@@ -70,7 +73,7 @@ export const TenantOperations: React.FC<{ tenantId: string; section?: 'all' | 'i
       setNotice(done);
       await load();
     } catch (err) {
-      setError(getErrorMessage(err, 'That did not work.'));
+      setError(getErrorMessage(err, 'That didn’t work. Please try again.'));
     } finally {
       setBusy(false);
     }
@@ -99,7 +102,7 @@ export const TenantOperations: React.FC<{ tenantId: string; section?: 'all' | 'i
         </CardHeader>
         <CardContent className="space-y-4">
           {!infra ? (
-            <p className="text-xs text-slate-400">Loading...</p>
+            <LoadingBlock lines={3} />
           ) : (
             <>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
@@ -144,7 +147,7 @@ export const TenantOperations: React.FC<{ tenantId: string; section?: 'all' | 'i
                 );
               })()}
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-[13px] [&_th]:py-3 [&_th]:pr-4 [&_td]:py-3 [&_td]:pr-4">
+                <table className="ins-table w-full text-left text-[13px] [&_th]:py-3 [&_th]:pr-4 [&_td]:py-3 [&_td]:pr-4">
                   <thead className="text-[13px] font-semibold text-slate-500 border-b border-slate-900/[0.06]">
                     <tr><th className="py-2">Job</th><th>Status</th><th>Step</th><th>Attempts</th><th>Error</th><th>Next retry</th><th /></tr>
                   </thead>
@@ -192,7 +195,7 @@ export const TenantOperations: React.FC<{ tenantId: string; section?: 'all' | 'i
         <CardHeader><span className="flex items-center gap-2 font-semibold text-slate-900"><Users className="w-4 h-4 text-primary-600" />Users</span></CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
-          <table className="w-full text-left text-[13px] [&_th]:py-3 [&_th]:pr-4 [&_td]:py-3 [&_td]:pr-4">
+          <table className="ins-table w-full text-left text-[13px] [&_th]:py-3 [&_th]:pr-4 [&_td]:py-3 [&_td]:pr-4">
             <thead className="text-slate-500 text-[12px] border-b border-slate-900/[0.06]">
               <tr><th>User</th><th>Role</th><th>Status</th><th>Last active</th><th>Last login</th><th /></tr>
             </thead>
@@ -233,7 +236,7 @@ export const TenantOperations: React.FC<{ tenantId: string; section?: 'all' | 'i
           {invitations.length === 0 ? (
             <p className="text-xs text-slate-400">No invitations.</p>
           ) : (
-            <table className="w-full text-left text-[13px] [&_th]:py-3 [&_th]:pr-4 [&_td]:py-3 [&_td]:pr-4">
+            <table className="ins-table w-full text-left text-[13px] [&_th]:py-3 [&_th]:pr-4 [&_td]:py-3 [&_td]:pr-4">
               <tbody className="divide-y divide-slate-900/[0.06]">
                 {invitations.map((i) => (
                   <tr key={i.id}>

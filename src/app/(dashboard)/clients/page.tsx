@@ -14,6 +14,7 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { ClientFilters, useClientFilters } from '@/components/crm/ClientFilters';
 import { ClientsTable, ClientRowView, toRowFromCrm } from '@/components/crm/ClientsTable';
+import { Pagination } from '@/components/ui/Pagination';
 
 const PAGE_SIZE = 20;
 
@@ -79,15 +80,7 @@ function MyClients() {
           onRetry={load}
           emptyText={active ? 'None of your clients match these filters.' : 'No clients are assigned to you yet. Your super admin assigns them.'}
         />
-        {totalPages > 1 && (
-          <div className="p-4 border-t border-slate-900/[0.06] flex items-center justify-between text-xs text-slate-500">
-            <span>Page {page} of {totalPages}</span>
-            <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Previous</Button>
-              <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>Next</Button>
-            </div>
-          </div>
-        )}
+        <Pagination className="p-4 border-t border-slate-900/[0.06]" page={page} totalPages={totalPages} total={total} pageSize={PAGE_SIZE} onPageChange={setPage} itemLabel="clients" />
       </Card>
     </div>
   );

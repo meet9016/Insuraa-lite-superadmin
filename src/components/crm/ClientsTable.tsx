@@ -55,11 +55,12 @@ export const toRowFromTenant = (t: Tenant): ClientRowView => {
     planName: plan,
     expiry: expiryOf(t.lifecycleState, t.trialEndsAt, t.subscription?.currentPeriodEnd),
     // Policy credits (one per PDF read) are what a plan sells; policy slots only limit trials.
+    // Every field is optional here: one old or partial record must not break the whole list.
     usage: [
-      `${t.usage.users}/${t.limits.maxUsers ?? '∞'} users`,
-      `${t.usage.customers} customers`,
-      t.entitlements && `${t.entitlements.aiCredits.used.toLocaleString('en-IN')}/${t.entitlements.aiCredits.assigned === null ? '∞' : t.entitlements.aiCredits.assigned.toLocaleString('en-IN')} credits`,
-      t.entitlements && t.entitlements.policies.assigned !== null && `${t.entitlements.policies.used}/${t.entitlements.policies.assigned} policies`,
+      `${t.usage?.users ?? 0}/${t.limits?.maxUsers ?? '∞'} users`,
+      `${t.usage?.customers ?? 0} customers`,
+      t.entitlements?.aiCredits && `${(t.entitlements.aiCredits.used ?? 0).toLocaleString('en-IN')}/${t.entitlements.aiCredits.assigned === null ? '∞' : (t.entitlements.aiCredits.assigned ?? 0).toLocaleString('en-IN')} credits`,
+      t.entitlements?.policies && t.entitlements.policies.assigned != null && `${t.entitlements.policies.used ?? 0}/${t.entitlements.policies.assigned} policies`,
     ]
       .filter(Boolean)
       .join(' · '),
@@ -136,7 +137,7 @@ export function ClientsTable({
 
   return (
     <div className="overflow-x-auto rounded-t-card">
-      <table className="w-full text-left text-sm text-slate-600">
+      <table className="ins-table w-full text-left text-sm text-slate-600">
         <thead className="bg-slate-100/70 text-slate-500 font-semibold text-[13px] border-b border-slate-900/[0.06]">
           <tr>
             {selectable && (

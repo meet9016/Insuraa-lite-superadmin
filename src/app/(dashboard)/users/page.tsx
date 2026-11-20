@@ -20,14 +20,21 @@ import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { formatDate, formatDateTime } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
+import { useToast } from '@/components/ui/Toast';
+import { useConfirm } from '@/components/ui/ConfirmDialog';
+import { Pagination } from '@/components/ui/Pagination';
+import { SearchInput } from '@/components/ui/SearchInput';
 
 export default function UsersPage() {
+  const toast = useToast();
+  const confirm = useConfirm();
   const { user: me } = useAuth();
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [total, setTotal] = useState(0);
 
   const [resetFor, setResetFor] = useState<User | null>(null);
   const [saving, setSaving] = useState(false);
@@ -41,6 +48,7 @@ export default function UsersPage() {
       const res = await api.get('/v1/platform/users', { params });
       setUsers(res.data.data);
       setTotalPages(res.data.meta?.totalPages || 1);
+      setTotal(res.data.meta?.total ?? 0);
     } finally {
       setLoading(false);
     }
@@ -52,12 +60,13 @@ export default function UsersPage() {
 
   const toggleBlock = async (u: User) => {
     const next = u.status === 'active' ? 'blocked' : 'active';
-    if (next === 'blocked' && !window.confirm(`Block ${u.name}? They will be signed out everywhere.`)) return;
+    if (next === 'blocked' && !(await confirm({ title: `Block ${u.name}?`, message: 'They are signed out everywhere and can’t sign in until you unblock them.', confirmLabel: 'Block' }))) return;
     try {
       await api.patch(`/v1/platform/users/${u._id}/status`, { status: next });
+      toast.success(next === 'blocked' ? `${u.name} is blocked.` : `${u.name} can sign in again.`);
       load();
     } catch (err) {
-      alert(getErrorMessage(err, 'Failed to update user.'));
+      toast.apiError(err, 'Could not update this user.');
     }
   };
 
@@ -69,7 +78,7 @@ export default function UsersPage() {
     try {
       await api.post(`/v1/platform/users/${resetFor._id}/reset-password`, {});
       setResetFor(null);
-      alert('A password-reset link has been emailed to the user. It works once and expires in 1 hour.');
+      toast.success('A password-reset link was emailed to the user. It works once and expires in 1 hour.');
     } catch (err) {
       setError(getErrorMessage(err, 'Failed to reset password.'));
     } finally {
@@ -88,24 +97,12 @@ export default function UsersPage() {
       </div>
 
       <Card className="p-4">
-        <div className="relative w-full">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input
-            type="text"
-            placeholder="Search by name, email, phone..."
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(1);
-            }}
-            className="w-full rounded-xl border border-slate-900/[0.12] bg-white pl-9 pr-4 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20"
-          />
-        </div>
+        <SearchInput aria-label="Search users" value={search} onChange={(v) => { setSearch(v); setPage(1); }} placeholder="Search by name, email, phone..." />
       </Card>
 
       <Card>
         <div className="overflow-x-auto rounded-t-card">
-          <table className="w-full text-left text-sm text-slate-600">
+          <table className="ins-table w-full text-left text-sm text-slate-600">
             <thead className="bg-slate-100/70 text-slate-500 font-semibold text-[13px] border-b border-slate-900/[0.06]">
               <tr>
                 <th className="px-5 py-3.5">Name</th>
@@ -164,15 +161,7 @@ export default function UsersPage() {
             </tbody>
           </table>
         </div>
-        {totalPages > 1 && (
-          <div className="p-4 border-t border-slate-900/[0.06] flex items-center justify-between text-xs text-slate-500">
-            <span>Page {page} of {totalPages}</span>
-            <div className="flex items-center space-x-2">
-              <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Previous</Button>
-              <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>Next</Button>
-            </div>
-          </div>
-        )}
+        <Pagination className="p-4 border-t border-slate-900/[0.06]" page={page} totalPages={totalPages} total={total} pageSize={10} onPageChange={setPage} itemLabel="users" />
       </Card>
 
       <Modal isOpen={!!resetFor} onClose={() => setResetFor(null)} title={`Reset password for ${resetFor?.name ?? 'user'}`} description="Sends a one-time reset link to the user's email.">

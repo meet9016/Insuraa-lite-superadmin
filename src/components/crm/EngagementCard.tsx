@@ -103,7 +103,7 @@ export function ClientUsersCard({ users }: { users: EngagementUser[] }) {
         <CardContent><p className="text-[13px] text-slate-400 text-center py-4">No users have joined yet.</p></CardContent>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-[13px] text-slate-600">
+          <table className="ins-table w-full text-left text-[13px] text-slate-600">
             <thead className="bg-slate-100/70 text-slate-500 font-semibold text-[12.5px] border-b border-slate-900/[0.06]">
               <tr><th className="px-5 py-3">User</th><th className="px-5 py-3">Role</th><th className="px-5 py-3">Last active</th><th className="px-5 py-3">Last login</th></tr>
             </thead>

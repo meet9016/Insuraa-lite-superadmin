@@ -9,6 +9,8 @@ import type { Metadata, Viewport } from 'next';
 import { Urbanist } from 'next/font/google';
 import './globals.css';
 import { AuthProvider } from '@/context/AuthContext';
+import { ToastProvider } from '@/components/ui/Toast';
+import { ConfirmProvider } from '@/components/ui/ConfirmDialog';
 import { THEME_BOOT_SCRIPT } from '@/lib/themeBoot';
 
 // Open-source typeface (SIL Open Font License), self-hosted by Next.js at build time.
@@ -33,7 +35,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       </head>
       <body className="antialiased">
-        <AuthProvider>{children}</AuthProvider>
+        <ToastProvider>
+          <ConfirmProvider>
+            <AuthProvider>{children}</AuthProvider>
+          </ConfirmProvider>
+        </ToastProvider>
       </body>
     </html>
   );

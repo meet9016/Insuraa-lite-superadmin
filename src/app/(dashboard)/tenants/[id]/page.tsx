@@ -292,7 +292,7 @@ function TenantDetailView() {
       <Modal isOpen={dialog === 'suspend'} onClose={() => setDialog(null)} title="Suspend client" description="Everyone in this client is blocked until you reactivate it. No data is deleted.">
         <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); setStatus('suspended', reason); }}>
           {error && <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">{error}</div>}
-          <Input label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Unpaid invoice" />
+          <Input label="Reason" optional value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Unpaid invoice" />
           <div className="flex justify-end gap-2 pt-3 border-t border-slate-900/[0.06]">
             <Button type="button" variant="outline" onClick={() => setDialog(null)}>Back</Button>
             <Button type="submit" variant="danger" isLoading={saving}>Suspend</Button>
@@ -355,7 +355,7 @@ const Row = ({ label, value }: { label: string; value?: string }) => (
 
 const SimpleTable = ({ head, rows, empty }: { head: string[]; rows: (string | undefined)[][]; empty: string }) => (
   <div className="overflow-x-auto">
-    <table className="w-full text-left text-xs text-slate-600">
+    <table className="ins-table w-full text-left text-xs text-slate-600">
       <thead className="bg-slate-100/70 text-slate-500 font-semibold text-[13px] border-b border-slate-900/[0.06]">
         <tr>{head.map((h) => <th key={h} className="px-5 py-2.5">{h}</th>)}</tr>
       </thead>

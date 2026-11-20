@@ -152,7 +152,7 @@ export default function SystemPage() {
           </div>
         </CardHeader>
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm text-slate-600">
+          <table className="ins-table w-full text-left text-sm text-slate-600">
             <thead className="bg-slate-100/70 text-slate-500 font-semibold text-[13px] border-b border-slate-900/[0.06]">
               <tr>
                 <th className="px-5 py-3.5">Collection Name</th>

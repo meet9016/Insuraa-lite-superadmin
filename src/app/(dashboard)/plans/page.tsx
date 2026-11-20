@@ -23,6 +23,7 @@ import { Select } from '@/components/ui/Select';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { formatPaise } from '@/lib/utils';
+import { useToast } from '@/components/ui/Toast';
 
 const emptyForm = { code: '', name: '', description: '', priceRupees: '', interval: 'year', maxUsers: '', policyCredits: '', features: '' };
 const limitOrNull = (v: string) => (v.trim() === '' ? null : Number(v));
@@ -35,6 +36,7 @@ interface ApplyResult {
 }
 
 export default function PlansPage() {
+  const toast = useToast();
   const [plans, setPlans] = useState<Plan[]>([]);
   const [loading, setLoading] = useState(true);
   const [isOpen, setIsOpen] = useState(false);
@@ -137,9 +139,10 @@ export default function PlansPage() {
   const toggle = async (plan: Plan, field: 'isActive' | 'isPublic') => {
     try {
       await api.patch(`/v1/platform/plans/${plan._id}`, { [field]: !plan[field] });
+      toast.success(field === 'isActive' ? `${plan.name} is now ${plan.isActive ? 'inactive' : 'active'}.` : `${plan.name} is now ${plan.isPublic ? 'hidden from' : 'shown on'} the pricing page.`);
       load();
     } catch (err) {
-      alert(getErrorMessage(err));
+      toast.apiError(err, 'Could not update the plan.');
     }
   };
 
@@ -170,7 +173,7 @@ export default function PlansPage() {
 
       <Card>
         <div className="overflow-x-auto rounded-t-card">
-          <table className="w-full text-left text-sm text-slate-600">
+          <table className="ins-table w-full text-left text-sm text-slate-600">
             <thead className="bg-slate-100/70 text-slate-500 font-semibold text-[13px] border-b border-slate-900/[0.06]">
               <tr>
                 <th className="px-5 py-3.5">Plan</th>
@@ -241,7 +244,7 @@ export default function PlansPage() {
           {preview && preview.clients.length === 0 && <p className="rounded-xl bg-slate-100 px-4 py-6 text-center text-xs text-slate-500">No client is on this plan right now.</p>}
           {preview && preview.clients.length > 0 && (
             <div className="rounded-xl border border-slate-900/[0.08] overflow-hidden">
-              <table className="w-full text-left text-xs">
+              <table className="ins-table w-full text-left text-xs">
                 <thead className="bg-slate-100/70 text-slate-500 font-semibold">
                   <tr>
                     <th className="px-3 py-2">Client</th>

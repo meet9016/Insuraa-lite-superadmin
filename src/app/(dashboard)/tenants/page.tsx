@@ -25,6 +25,7 @@ import { Modal } from '@/components/ui/Modal';
 import { ClientFilters, useClientFilters } from '@/components/crm/ClientFilters';
 import { ClientsTable, ClientRowView, toRowFromTenant } from '@/components/crm/ClientsTable';
 import { AssignStaffModal } from '@/components/crm/AssignStaffModal';
+import { Pagination } from '@/components/ui/Pagination';
 
 const emptyForm = { companyName: '', phone: '', gstNumber: '', ownerName: '', ownerEmail: '', trialDays: '7' };
 const PAGE_SIZE = 20;
@@ -179,15 +180,7 @@ function TenantsList() {
           onAssign={(r) => setAssignFor({ ids: [r.id], label: r.name, current: r.assignedStaff?.id ?? null })}
           emptyText={active ? 'No clients match these filters.' : 'No clients yet.'}
         />
-        {totalPages > 1 && (
-          <div className="p-4 border-t border-slate-900/[0.06] flex items-center justify-between text-xs text-slate-500">
-            <span>Page {page} of {totalPages}</span>
-            <div className="flex items-center space-x-2">
-              <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Previous</Button>
-              <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>Next</Button>
-            </div>
-          </div>
-        )}
+        <Pagination className="p-4 border-t border-slate-900/[0.06]" page={page} totalPages={totalPages} total={total} pageSize={PAGE_SIZE} onPageChange={setPage} itemLabel="clients" />
       </Card>
 
       <AssignStaffModal

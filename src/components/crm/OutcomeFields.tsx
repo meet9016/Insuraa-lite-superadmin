@@ -10,6 +10,7 @@ import React from 'react';
 import { INTERACTION_TYPES, InteractionType } from '@/types';
 import { Input } from '@/components/ui/Input';
 import { INTERACTION_LABELS, cn, fromLocalInput, toLocalInput } from '@/lib/utils';
+import { DateTimePicker } from '@/components/ui/DatePicker';
 
 export interface Outcome {
   interactionType: InteractionType;
@@ -71,7 +72,7 @@ export function OutcomeFields({ value, onChange, autoFocus }: { value: Outcome; 
             </button>
           ))}
         </div>
-        {value.next === 'pick' && <Input type="datetime-local" aria-label="Next follow-up date and time" required min={toLocalInput(new Date())} value={value.nextAt} onChange={(e) => set({ nextAt: e.target.value })} />}
+        {value.next === 'pick' && <DateTimePicker aria-label="Next follow-up" required min={toLocalInput(new Date())} value={value.nextAt} onChange={(v) => set({ nextAt: v })} />}
       </div>
     </div>
   );

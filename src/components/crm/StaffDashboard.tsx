@@ -19,6 +19,7 @@ import { Badge } from '@/components/ui/Badge';
 import { useAuth } from '@/context/AuthContext';
 import { FollowUpTable } from './FollowUpTable';
 import { formatDateTime, formatNumber, stateLabel, tenantStatusVariant, timeAgo } from '@/lib/utils';
+import { LoadingBlock } from '@/components/ui/States';
 
 const greeting = () => {
   const h = new Date().getHours();
@@ -115,7 +116,7 @@ export function StaffDashboard() {
             <Link href="/clients?activity=inactive_7&sort=least_active" className="inline-flex items-center gap-1 text-[13px] font-semibold text-primary-700 hover:underline">Inactive clients <ArrowRight className="w-3.5 h-3.5" /></Link>
           </CardHeader>
           <CardContent className="py-3">
-            {!data ? <p className="text-[13px] text-slate-400 py-6 text-center">Loading…</p> : (
+            {!data ? <LoadingBlock lines={4} /> : (
               <ClientList
                 clients={data.needsAttention}
                 empty="Every client used Insuraa or was contacted in the last week."
@@ -131,7 +132,7 @@ export function StaffDashboard() {
         <Card>
           <CardHeader><span className="flex items-center gap-2"><PhoneCall className="w-4 h-4 text-emerald-600" /> Recently contacted</span></CardHeader>
           <CardContent className="py-3">
-            {!data ? <p className="text-[13px] text-slate-400 py-6 text-center">Loading…</p> : (
+            {!data ? <LoadingBlock lines={4} /> : (
               <ClientList
                 clients={data.recentlyContacted}
                 empty="No interactions recorded yet. Open a client and add a note after each call."

@@ -19,6 +19,8 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
+import { useConfirm } from '@/components/ui/ConfirmDialog';
+import { useToast } from '@/components/ui/Toast';
 import { formatDate } from '@/lib/utils';
 
 interface OrgList {
@@ -31,6 +33,11 @@ interface OrgList {
 const emptyForm = { atlasOrgId: '', name: '', serviceAccountClientId: '', serviceAccountSecret: '', projectSoftLimit: '200' };
 
 export default function AtlasPage() {
+  const confirm = useConfirm();
+  const toast = useToast();
+  const [limitFor, setLimitFor] = useState<AtlasOrganizationView | null>(null);
+  const [limitValue, setLimitValue] = useState('');
+  const [limitSaving, setLimitSaving] = useState(false);
   const [data, setData] = useState<OrgList | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -89,11 +96,37 @@ export default function AtlasPage() {
   };
 
   const changeLimit = (org: AtlasOrganizationView) => {
-    const v = prompt(`New project soft limit for ${org.name} (1–250):`, String(org.projectSoftLimit));
-    if (v === null) return;
-    const n = Number(v);
-    if (!Number.isInteger(n) || n < 1 || n > 250) return setError('The soft limit must be a whole number from 1 to 250.');
-    update(org, { projectSoftLimit: n });
+    setLimitValue(String(org.projectSoftLimit));
+    setLimitFor(org);
+  };
+  const limitNumber = Number(limitValue);
+  const limitProblem = limitValue.trim() === '' ? 'Enter the soft limit.' : !Number.isInteger(limitNumber) || limitNumber < 1 || limitNumber > 250 ? 'Enter a whole number from 1 to 250.' : null;
+  const saveLimit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!limitFor || limitProblem) return;
+    setLimitSaving(true);
+    try {
+      await api.patch(`/v1/platform/atlas/organizations/${limitFor.id}`, { projectSoftLimit: limitNumber });
+      toast.success(`Soft limit for ${limitFor.name} is now ${limitNumber}.`);
+      setLimitFor(null);
+      await load();
+    } catch (err) {
+      toast.apiError(err, 'Could not change the soft limit.');
+    } finally {
+      setLimitSaving(false);
+    }
+  };
+  const disable = async (org: AtlasOrganizationView) => {
+    const ok = await confirm({
+      title: `Disable ${org.name}?`,
+      message: 'New clients are no longer placed in this organization. Clients already there keep working.',
+      confirmLabel: 'Disable',
+      action: () => api.patch(`/v1/platform/atlas/organizations/${org.id}`, { status: 'DISABLED' }),
+    });
+    if (ok) {
+      toast.success(`${org.name} is disabled for new clients.`);
+      await load();
+    }
   };
 
   return (
@@ -119,7 +152,7 @@ export default function AtlasPage() {
 
       <Card>
         <CardContent className="p-0 overflow-x-auto rounded-card">
-          <table className="w-full text-left text-[13px] [&_th]:py-3 [&_th]:pr-4 [&_td]:py-3 [&_td]:pr-4">
+          <table className="ins-table w-full text-left text-[13px] [&_th]:py-3 [&_th]:pr-4 [&_td]:py-3 [&_td]:pr-4">
             <thead className="bg-slate-100/70 text-slate-500 font-semibold text-[13px] border-b border-slate-900/[0.06]">
               <tr><th className="px-5 py-2.5">Organization</th><th>Status</th><th>Projects</th><th>Service account</th><th>Registered</th><th /></tr>
             </thead>
@@ -142,7 +175,7 @@ export default function AtlasPage() {
                       {o.status === 'DISABLED' ? (
                         <button className="text-primary-600 hover:underline" onClick={() => update(o, { status: 'ACTIVE' })}>Enable</button>
                       ) : (
-                        <button className="text-rose-600 hover:underline" onClick={() => confirm(`Stop using ${o.name} for new clients?`) && update(o, { status: 'DISABLED' })}>Disable</button>
+                        <button className="text-rose-600 hover:underline" onClick={() => disable(o)}>Disable</button>
                       )}
                     </td>
                   </tr>
@@ -165,6 +198,13 @@ export default function AtlasPage() {
             <Button type="button" variant="outline" onClick={closeForm}>Cancel</Button>
             <Button type="submit" isLoading={saving}>Register</Button>
           </div>
+        </form>
+      </Modal>
+
+      <Modal isOpen={!!limitFor} onClose={() => setLimitFor(null)} busy={limitSaving} size="sm" title="Project soft limit" description={limitFor ? `How many client projects ${limitFor.name} may hold before new clients go elsewhere.` : undefined}
+        footer={<><Button variant="outline" onClick={() => setLimitFor(null)} disabled={limitSaving}>Cancel</Button><Button type="submit" form="atlas-limit" isLoading={limitSaving} disabled={!!limitProblem}>Save</Button></>}>
+        <form id="atlas-limit" onSubmit={saveLimit} noValidate>
+          <Input label="Soft limit" type="number" inputMode="numeric" min={1} max={250} step={1} required autoFocus value={limitValue} onChange={(e) => setLimitValue(e.target.value)} error={limitValue.trim() ? limitProblem ?? undefined : undefined} helperText="A whole number from 1 to 250." />
         </form>
       </Modal>
     </div>

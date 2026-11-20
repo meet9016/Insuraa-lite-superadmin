@@ -12,6 +12,8 @@ import { INTERACTION_TYPES, InteractionType } from '@/types';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { Input } from '@/components/ui/Input';
 import { INTERACTION_LABELS, fromLocalInput, toLocalInput } from '@/lib/utils';
+import { DateTimePicker } from '@/components/ui/DatePicker';
+import { Textarea } from '@/components/ui/Input';
 
 export interface NoteDraft {
   interactionType: InteractionType;
@@ -35,9 +37,6 @@ export const notePayload = (d: NoteDraft) => ({
   interactedAt: fromLocalInput(d.interactedAt),
   ...(d.withFollowUp && d.followUpAt ? { followUp: { dueAt: fromLocalInput(d.followUpAt)!, ...(d.followUpReason.trim() ? { reason: d.followUpReason.trim() } : {}) } } : {}),
 });
-
-const textareaCls =
-  'w-full rounded-xl border border-slate-900/[0.12] bg-white px-3.5 py-2.5 text-[13.5px] text-slate-900 placeholder:text-slate-400 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 hover:border-slate-900/25';
 
 /** Quick follow-up times: tomorrow / in 2 days / next week, at 11:00. */
 const QUICK = [
@@ -64,12 +63,12 @@ export function NoteForm({ draft, onChange, bodyLabel = 'What was discussed', au
             ))}
           </Dropdown>
         </div>
-        <Input label="When" type="datetime-local" required max={toLocalInput(new Date(Date.now() + 5 * 60_000))} value={draft.interactedAt} onChange={(e) => set({ interactedAt: e.target.value })} />
+        <DateTimePicker label="When" required max={toLocalInput(new Date(Date.now() + 5 * 60_000))} value={draft.interactedAt} onChange={(v) => set({ interactedAt: v })} />
       </div>
       <div className="space-y-1.5">
-        <label htmlFor="note-body" className="block text-[13px] font-semibold text-slate-600">{bodyLabel}</label>
-        <textarea
+        <Textarea
           id="note-body"
+          label={bodyLabel}
           required
           rows={4}
           maxLength={2000}
@@ -77,7 +76,6 @@ export function NoteForm({ draft, onChange, bodyLabel = 'What was discussed', au
           value={draft.body}
           onChange={(e) => set({ body: e.target.value })}
           placeholder="e.g. Called about renewal. Interested in upgrading to Pro; wants a quote by Friday."
-          className={textareaCls}
         />
         <p className="text-[12px] text-slate-400 text-right">{draft.body.length}/2000</p>
       </div>
@@ -97,8 +95,8 @@ export function NoteForm({ draft, onChange, bodyLabel = 'What was discussed', au
               ))}
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Input label="Follow up on" type="datetime-local" required min={toLocalInput(new Date())} value={draft.followUpAt} onChange={(e) => set({ followUpAt: e.target.value })} />
-              <Input label="Reason (optional)" maxLength={300} value={draft.followUpReason} onChange={(e) => set({ followUpReason: e.target.value })} placeholder="e.g. Send the renewal quote" />
+              <DateTimePicker label="Follow up on" required min={toLocalInput(new Date())} value={draft.followUpAt} onChange={(v) => set({ followUpAt: v })} />
+              <Input label="Reason" optional maxLength={300} value={draft.followUpReason} onChange={(e) => set({ followUpReason: e.target.value })} placeholder="e.g. Send the renewal quote" />
             </div>
           </div>
         )}

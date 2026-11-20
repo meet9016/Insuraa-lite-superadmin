@@ -12,6 +12,7 @@ import { Search, X } from 'lucide-react';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { LIFECYCLE_STATES, StaffRef } from '@/types';
 import { stateLabel } from '@/lib/utils';
+import { SearchInput } from '@/components/ui/SearchInput';
 
 export interface ClientFilterValues {
   search: string;
@@ -67,17 +68,7 @@ export function ClientFilters({ filters, update, active, staffOptions, showState
   return (
     <div className="space-y-3">
       <div className="flex flex-col lg:flex-row gap-3 lg:items-center">
-        <div className="relative flex-1 w-full">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input
-            type="text"
-            aria-label="Search clients"
-            placeholder="Search by company, owner name or email, phone…"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            className="w-full rounded-xl border border-slate-900/[0.12] bg-white pl-9 pr-4 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20"
-          />
-        </div>
+        <SearchInput aria-label="Search clients" value={text} onChange={setText} placeholder="Search by company, owner name or email, phone…" className="flex-1" />
         <div className="flex items-center gap-2">
           <span className="text-xs font-semibold text-slate-500 whitespace-nowrap">Sort</span>
           <Dropdown aria-label="Sort" value={filters.sort} onChange={(e) => update({ sort: e.target.value })} className={box}>

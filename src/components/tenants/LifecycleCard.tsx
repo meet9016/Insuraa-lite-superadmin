@@ -24,6 +24,7 @@ import { Input } from '@/components/ui/Input';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { formatDate, formatDateTime, stateLabel, tenantStatusVariant } from '@/lib/utils';
+import { LoadingBlock } from '@/components/ui/States';
 
 const DELETION_STEPS = ['VERIFY_OWNERSHIP', 'DELETE_DB_USER', 'DELETE_CLUSTER', 'WAIT_CLUSTER_DELETED', 'DELETE_PROJECT', 'CLEAR_REGISTRY', 'DELETE_SHARED_DATA', 'REMOVE_ACCESS', 'FINALIZE'];
 const STEP_TEXT: Record<string, string> = {
@@ -191,7 +192,7 @@ export const LifecycleCard: React.FC<{ detail: TenantDetail; onChanged: () => Pr
             {trailError ? (
               <p className="text-rose-600">{trailError}</p>
             ) : trail === null ? (
-              <p className="text-slate-400">Loading...</p>
+              <LoadingBlock lines={2} />
             ) : trail.length === 0 ? (
               <p className="text-slate-400">No entries yet.</p>
             ) : (
@@ -237,7 +238,7 @@ export const LifecycleCard: React.FC<{ detail: TenantDetail; onChanged: () => Pr
           {!workerAvailable && (
             <p className="text-xs text-amber-700 flex items-start gap-1.5"><AlertTriangle className="w-4 h-4 shrink-0" /> No background worker is running right now, so the backend will refuse to start the deletion. Nothing will change.</p>
           )}
-          <Input label={`Type “${tenant.name}” to confirm`} value={confirmName} onChange={(ev) => setConfirmName(ev.target.value)} autoComplete="off" />
+          <Input label={`Type “${tenant.name}” to confirm`} required value={confirmName} onChange={(ev) => setConfirmName(ev.target.value)} autoComplete="off" />
           <div className="flex justify-end gap-2 pt-3 border-t border-slate-900/[0.06]">
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
             <Button type="submit" variant="danger" isLoading={busy} disabled={confirmName.trim().toLowerCase() !== tenant.name.trim().toLowerCase()}>Delete permanently</Button>

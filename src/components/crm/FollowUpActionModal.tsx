@@ -21,6 +21,7 @@ import { Input } from '@/components/ui/Input';
 import { useAuth } from '@/context/AuthContext';
 import { Outcome, OutcomeFields, emptyOutcome, outcomePayload } from './OutcomeFields';
 import { formatDateTime, fromLocalInput, toLocalInput } from '@/lib/utils';
+import { DateTimePicker } from '@/components/ui/DatePicker';
 
 type Note = Pick<ClientNote, 'id' | 'body' | 'followUp'> & Partial<Pick<FollowUpItem, 'client'>> & Partial<ClientNote>;
 export type FollowUpAction = { mode: 'complete' | 'reschedule' | 'cancel' | 'note'; note: Note; clientName?: string } | null;
@@ -130,7 +131,7 @@ export function FollowUpActionModal({ action, onClose, onDone }: { action: Follo
         >
           {errorBox}
           {context}
-          <Input label="New date and time" type="datetime-local" required min={toLocalInput(new Date())} value={dueAt} onChange={(e) => setDueAt(e.target.value)} />
+          <DateTimePicker label="New date and time" required min={toLocalInput(new Date())} value={dueAt} onChange={setDueAt} />
           {footer(<Button type="submit" isLoading={saving}>Reschedule</Button>)}
         </form>
       </Modal>

@@ -19,16 +19,21 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { formatDateTime, workspaceVariant } from '@/lib/utils';
 import { CleanupStatus, cleanupActive } from '@/components/tenants/CleanupStatus';
+import { useConfirm } from '@/components/ui/ConfirmDialog';
+import { Pagination } from '@/components/ui/Pagination';
+import { SearchInput } from '@/components/ui/SearchInput';
 
 const STATUSES = ['PENDING', 'PROVISIONING', 'WAITING_CAPACITY', 'FAILED_NEEDS_REVIEW', 'COMPLETED'] as const;
 
 export default function ProvisioningPage() {
+  const confirm = useConfirm();
   const [jobs, setJobs] = useState<ProvisioningJobView[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [status, setStatus] = useState<string>('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [total, setTotal] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -39,6 +44,7 @@ export default function ProvisioningPage() {
       setJobs(res.data.data);
       setCounts(res.data.meta?.counts ?? {});
       setTotalPages(res.data.meta?.totalPages || 1);
+      setTotal(res.data.meta?.total ?? 0);
     } catch (err) {
       setError(getErrorMessage(err, 'Could not load provisioning jobs.'));
     }
@@ -56,7 +62,7 @@ export default function ProvisioningPage() {
   }, [jobs, load]);
 
   const act = async (path: string, done: string, confirmText?: string) => {
-    if (confirmText && !confirm(confirmText)) return;
+    if (confirmText && !(await confirm({ title: 'Please confirm', message: confirmText, confirmLabel: 'Continue', tone: /(delete|remove|revoke|disable|clean ?up|stop|block|suspend|cancel)/i.test(confirmText) ? 'danger' : 'primary' }))) return;
     setBusy(true);
     setError(null);
     setNotice(null);
@@ -65,7 +71,7 @@ export default function ProvisioningPage() {
       setNotice(done);
       await load();
     } catch (err) {
-      setError(getErrorMessage(err, 'That did not work.'));
+      setError(getErrorMessage(err, 'That didn’t work. Please try again.'));
     } finally {
       setBusy(false);
     }
@@ -90,8 +96,7 @@ export default function ProvisioningPage() {
       </div>
 
       <div className="relative max-w-sm">
-        <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-        <input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search by client name" className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-900/[0.12] rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500" />
+        <SearchInput aria-label="Search provisioning jobs" value={search} placeholder="Search by client name" onChange={(v) => { setSearch(v); setPage(1); }} />
       </div>
 
       {error && <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">{error}</div>}
@@ -99,7 +104,7 @@ export default function ProvisioningPage() {
 
       <Card>
         <CardContent className="p-0 overflow-x-auto rounded-card">
-          <table className="w-full text-left text-[13px] [&_th]:py-3 [&_th]:pr-4 [&_td]:py-3 [&_td]:pr-4">
+          <table className="ins-table w-full text-left text-[13px] [&_th]:py-3 [&_th]:pr-4 [&_td]:py-3 [&_td]:pr-4">
             <thead className="bg-slate-100/70 text-slate-500 font-semibold text-[13px] border-b border-slate-900/[0.06]">
               <tr><th className="px-5 py-2.5">Client</th><th>Status</th><th>Step</th><th>Attempts</th><th>Error</th><th>Next retry</th><th>Updated</th><th /></tr>
             </thead>
@@ -138,13 +143,7 @@ export default function ProvisioningPage() {
         </CardContent>
       </Card>
 
-      {totalPages > 1 && (
-        <div className="flex items-center justify-end gap-2">
-          <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Button>
-          <span className="text-xs text-slate-500">Page {page} of {totalPages}</span>
-          <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage(page + 1)}>Next</Button>
-        </div>
-      )}
+      <Pagination page={page} totalPages={totalPages} total={total} pageSize={20} onPageChange={setPage} itemLabel="jobs" />
     </div>
   );
 }

@@ -17,6 +17,7 @@ import { Card, CardHeader } from '@/components/ui/Card';
 import { StatCard } from '@/components/ui/StatCard';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { cn, formatNumber } from '@/lib/utils';
+import { TableSkeleton } from '@/components/ui/States';
 
 const Num = ({ value, href, tone }: { value: number; href?: string; tone?: 'danger' }) => {
   const cls = cn('tabular-nums font-semibold', value === 0 ? 'text-slate-400' : tone === 'danger' ? 'text-rose-700' : 'text-slate-900');
@@ -77,7 +78,7 @@ export function SalesOverviewSection() {
           </Dropdown>
         </CardHeader>
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-[13px] text-slate-600">
+          <table className="ins-table w-full text-left text-[13px] text-slate-600">
             <thead className="bg-slate-100/70 text-slate-500 font-semibold text-[12.5px] border-b border-slate-900/[0.06]">
               <tr>
                 <th className="px-5 py-3">Staff member</th>
@@ -91,7 +92,7 @@ export function SalesOverviewSection() {
             </thead>
             <tbody className="divide-y divide-slate-900/[0.06]">
               {!data ? (
-                <tr><td colSpan={7} className="px-5 py-8 text-center text-xs text-slate-400">Loading…</td></tr>
+                <TableSkeleton cols={7} />
               ) : data.performance.length === 0 ? (
                 <tr><td colSpan={7} className="px-5 py-8 text-center text-xs text-slate-500">No staff yet. <Link href="/staff" className="font-semibold text-primary-700 hover:underline">Add a sales executive</Link>.</td></tr>
               ) : (

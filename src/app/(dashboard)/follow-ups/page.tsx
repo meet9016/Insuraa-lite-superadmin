@@ -15,7 +15,7 @@
 
 import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { CalendarClock, Columns3, List, X } from 'lucide-react';
+import { Plus, CalendarClock, Columns3, List, X } from 'lucide-react';
 import api, { getErrorMessage } from '@/lib/api';
 import { FollowUpItem, StaffRef } from '@/types';
 import { Card } from '@/components/ui/Card';
@@ -29,6 +29,8 @@ import { useAuth } from '@/context/AuthContext';
 import { isSuperAdmin } from '@/lib/roles';
 import { BoardColumn, FollowUpCounts, columnOf, dropTarget, fetchCounts, useFollowUpFeed } from '@/lib/followUps';
 import { cn } from '@/lib/utils';
+import { AddFollowUpModal } from '@/components/crm/AddFollowUpModal';
+import { useToast } from '@/components/ui/Toast';
 
 const VIEWS: { value: BoardColumn; label: string }[] = [
   { value: 'today', label: 'Today' },
@@ -51,6 +53,8 @@ export default function FollowUpsPage() {
 function FollowUps() {
   const { user } = useAuth();
   const admin = isSuperAdmin(user);
+  const notify = useToast();
+  const [adding, setAdding] = useState(false);
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -193,6 +197,7 @@ function FollowUps() {
           <p className="text-xs text-slate-500 mt-1">{admin ? 'Every scheduled follow-up across the sales team.' : 'Your calls and messages to make, most urgent first.'}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <Button onClick={() => setAdding(true)}><Plus className="w-4 h-4 mr-1.5" />Add follow-up</Button>
           {admin && (
             <Dropdown aria-label="Staff member" value={staffId} onChange={(e) => setParam({ staffId: e.target.value })} className="rounded-xl border border-slate-900/[0.12] bg-white px-3 py-2 text-xs min-w-[11rem]">
               <option value="">All staff</option>
@@ -246,6 +251,7 @@ function FollowUps() {
           <button aria-label="Dismiss" onClick={() => setToast(null)} className="shrink-0 opacity-70 hover:opacity-100"><X className="w-4 h-4" /></button>
         </div>
       )}
+      <AddFollowUpModal isOpen={adding} onClose={() => setAdding(false)} onAdded={(name) => { setAdding(false); notify.success(`Follow-up added for ${name}.`); for (const f of allFeeds) f.reload(); refreshCounts(); }} />
     </div>
   );
 }

@@ -6,6 +6,7 @@
 
 import React from 'react';
 import { Dropdown } from './Dropdown';
+import { FieldError, FieldLabel } from './FieldLabel';
 
 export interface SelectOption {
   label: string;
@@ -21,8 +22,9 @@ export interface SelectProps {
   value: string;
   onChange?: React.ChangeEventHandler<HTMLSelectElement>;
   disabled?: boolean;
-  required?: boolean;
   className?: string;
+  /** Red star on the label; the form won't submit while nothing is chosen. */
+  required?: boolean;
 }
 
 export const Select = ({ className, label, options, error, placeholder, id, value, onChange, disabled, required }: SelectProps) => {
@@ -30,11 +32,11 @@ export const Select = ({ className, label, options, error, placeholder, id, valu
   return (
     <div className="w-full space-y-1.5">
       {label && (
-        <label htmlFor={selectId} className="block text-[13px] font-semibold text-slate-600">
+        <FieldLabel htmlFor={selectId} required={required}>
           {label}
-        </label>
+        </FieldLabel>
       )}
-      <Dropdown id={selectId} value={value} onChange={onChange} disabled={disabled} required={required} aria-invalid={!!error} className={`w-full ${className ?? ''}`}>
+      <Dropdown id={selectId} value={value} onChange={onChange} disabled={disabled} required={required} fieldLabel={label} aria-invalid={!!error} className={`w-full ${className ?? ''}`}>
         {placeholder && <option value="">{placeholder}</option>}
         {options.map((opt) => (
           <option key={opt.value} value={opt.value}>
@@ -42,7 +44,7 @@ export const Select = ({ className, label, options, error, placeholder, id, valu
           </option>
         ))}
       </Dropdown>
-      {error && <p className="text-xs text-rose-600 font-medium">{error}</p>}
+      <FieldError>{error}</FieldError>
     </div>
   );
 };

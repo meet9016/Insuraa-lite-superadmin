@@ -22,6 +22,7 @@ import { isStaff } from '@/lib/roles';
 import { StaffDashboard } from '@/components/crm/StaffDashboard';
 import { SalesOverviewSection } from '@/components/crm/SalesOverviewSection';
 import { formatDate, formatNumber, formatPaise, stateLabel, tenantStatusVariant } from '@/lib/utils';
+import { LoadingBlock } from '@/components/ui/States';
 
 const greeting = () => {
   const h = new Date().getHours();
@@ -96,7 +97,7 @@ function SuperAdminDashboard() {
           </CardHeader>
           <CardContent className="py-3">
             {!data ? (
-              <p className="text-[13px] text-slate-400 py-6 text-center">Loading…</p>
+              <LoadingBlock lines={4} />
             ) : states.length === 0 ? (
               <p className="text-[13px] text-slate-500 py-6 text-center">No clients yet.</p>
             ) : (

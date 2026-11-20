@@ -5,9 +5,11 @@
  * token is only an httpOnly cookie that JavaScript never sees. When the backend answers 401
  * TOKEN_EXPIRED the client refreshes once through the cookie (with the CSRF header) and retries.
  * Any other 401, or a failed refresh, clears the session and sends the browser to /login.
- * Also exports getErrorMessage() for showing backend error messages in forms.
+ * Also exports getErrorMessage() / getErrorCode(): safe messages for people (lib/errors.ts).
  */
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
+import { friendlyMessage, logErrorForDevelopers } from './errors';
+import { flash } from './flash';
 
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
 
@@ -70,17 +72,24 @@ api.interceptors.response.use(
         }
       }
       clearSession();
+      flash('warning', 'Your session has expired. Please sign in again.');
       window.location.href = '/login';
     }
     return Promise.reject(error);
   }
 );
 
-/** The backend's error message, or a fallback. */
-export const getErrorMessage = (err: unknown, fallback = 'Something went wrong.'): string => {
-  const data = (err as AxiosError<{ message?: string; errors?: Array<{ field: string; message: string }> }>)?.response?.data;
-  if (Array.isArray(data?.errors) && data.errors.length) return data.errors.map((e) => `${e.field}: ${e.message}`).join(', ');
-  return data?.message || fallback;
+/**
+ * A short, safe sentence for this error (lib/errors.ts, shared with the client app): the backend's
+ * own wording when it is meant for people, standard wording for connection, timeout, permission and
+ * server errors, `fallback` otherwise. Raw detail is logged to the console outside production.
+ */
+export const getErrorMessage = (err: unknown, fallback = 'Something went wrong. Please try again.'): string => {
+  logErrorForDevelopers(err);
+  return friendlyMessage(err, fallback);
 };
+
+/** The backend's machine-readable error code, e.g. CLIENT_CONVERTED. */
+export const getErrorCode = (err: unknown): string | undefined => (err as AxiosError<{ code?: string }>)?.response?.data?.code;
 
 export default api;

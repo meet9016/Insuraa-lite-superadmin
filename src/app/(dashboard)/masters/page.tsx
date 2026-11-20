@@ -4,17 +4,17 @@
  * Insurers   legal insurers with display name, legal name, category, group (brand) and aliases
  *            (other printed names). Filter by group / status, search. A name or alias can belong to
  *            only ONE legal insurer (the backend refuses a clash and names the other insurer).
- *            "Test a printed name" shows how a name read from a PDF resolves.
  * Groups     brands such as HDFC (HDFC Life and HDFC ERGO stay separate legal insurers).
  * Types      insurance types with the policy form they use, the category that identifies types on
  *            the Other form (e.g. Personal Accident), aliases and sub-types (codes are what policies
  *            store; a code in use can only be deactivated).
  * Nothing is deleted: deactivate instead. Built-in records (source: system) can be edited too.
+ * How the masters connect to the client panel is explained behind the (i) button by the title.
  */
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Building2, Layers, Plus, Search, Tags } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Building2, Info, Layers, Plus, Tags, X } from 'lucide-react';
 import api, { getErrorMessage } from '@/lib/api';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -23,6 +23,9 @@ import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { cn } from '@/lib/utils';
 import { Dropdown } from '@/components/ui/Dropdown';
+import { Pagination, usePagedRows } from '@/components/ui/Pagination';
+import { SearchInput } from '@/components/ui/SearchInput';
+import { RequiredMark } from '@/components/ui/FieldLabel';
 
 interface Group { _id: string; code: string; name: string; active: boolean; source: string; insurerCount: number }
 interface Insurer { id: string; code: string; displayName: string; legalName: string; category: string; group: { id: string; name: string } | null; aliases: string[]; active: boolean; source: string }
@@ -80,21 +83,15 @@ export default function MastersPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-[26px] font-semibold tracking-tight text-slate-900">Insurance masters</h1>
+        <h1 className="text-[26px] font-semibold tracking-tight text-slate-900 flex items-center gap-2">Insurance masters <HowItConnects /></h1>
         <p className="text-[13px] text-slate-500 mt-1">The official list shared by every client. Only Super Admins edit it.</p>
       </div>
-      <Card className="p-4 text-[13px] text-slate-600 space-y-1.5">
-        <p className="font-semibold text-slate-800">How this connects to the client panel</p>
-        <p>Each client keeps its own list of the insurance companies it works with (and their plans). Every entry there is matched to one legal insurer from this list, so different spellings like “HDFC Life Ins. Co. Ltd.” and “HDFC Life” count as the same insurer.</p>
-        <p>Insurance types and sub-types defined here become the choices in every client’s policy form, and are used to recognise uploaded policy PDFs. Nothing here is ever deleted: deactivate instead.</p>
-      </Card>
       <div role="tablist" className="inline-flex rounded-xl bg-slate-100 p-1">
         {([['insurers', 'Insurers', Building2], ['groups', 'Groups', Layers], ['types', 'Insurance types', Tags]] as const).map(([k, label, Icon]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn('inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-[13px] font-semibold', tab === k ? 'bg-white shadow-card text-slate-900' : 'text-slate-600')}><Icon className="w-4 h-4" />{label}</button>
         ))}
       </div>
-      <p className="text-[13px] text-slate-500 -mt-3">
-        {tab === 'insurers' && 'One record per company registered with IRDAI, e.g. HDFC Life and HDFC ERGO are two separate legal insurers.'}
+      <p className={cn('text-[13px] text-slate-500 -mt-3', tab === 'insurers' && 'hidden')}>
         {tab === 'groups' && 'Brand families used to group legal insurers, e.g. HDFC. Policies never point to a group directly.'}
         {tab === 'types' && 'The kinds of insurance clients can choose in the policy form, with their sub-types (e.g. Health → Family Floater).'}
       </p>
@@ -111,46 +108,28 @@ function InsurersTab({ insurers, groups, reload }: { insurers: Insurer[]; groups
   const [group, setGroup] = useState('');
   const [status, setStatus] = useState('');
   const [editing, setEditing] = useState<Insurer | 'new' | null>(null);
-  const [test, setTest] = useState('');
-  const [result, setResult] = useState<{ insurer: Insurer | null; candidates: (Insurer & { confidence: string; reasons: string[] })[] } | null>(null);
   const shown = useMemo(() => {
     const s = search.trim().toLowerCase();
     return insurers.filter((i) => (!group || (group === 'none' ? !i.group : i.group?.id === group)) && (!status || String(i.active) === status) && (!s || [i.displayName, i.legalName, i.code, ...i.aliases].some((v) => v.toLowerCase().includes(s))));
   }, [insurers, search, group, status]);
-  const runTest = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!test.trim()) return;
-    setResult((await api.post('/v1/platform/masters/insurers/match', { name: test.trim() })).data.data);
-  };
+  const { pageRows, pager } = usePagedRows(shown, 25, `${search}|${group}|${status}`);
   return (
     <div className="space-y-4">
       <Card className="p-4 flex flex-col lg:flex-row gap-3">
         <div className="relative flex-1">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input aria-label="Search insurers" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name, legal name, code or alias" className={`${control} w-full pl-9`} />
+          <SearchInput aria-label="Search insurers" value={search} onChange={setSearch} placeholder="Name, legal name, code or alias" />
         </div>
         <Dropdown aria-label="Group" value={group} onChange={(e) => setGroup(e.target.value)} className={control}><option value="">All groups</option><option value="none">No group</option>{groups.map((g) => <option key={g._id} value={g._id}>{g.name}</option>)}</Dropdown>
         <Dropdown aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)} className={control}><option value="">Active and inactive</option><option value="true">Active</option><option value="false">Inactive</option></Dropdown>
         <Button onClick={() => setEditing('new')}><Plus className="w-4 h-4 mr-1.5" />Add insurer</Button>
       </Card>
-      <Card className="p-4 space-y-2">
-        <form onSubmit={runTest} className="flex gap-2">
-          <input aria-label="Printed insurer name" value={test} onChange={(e) => setTest(e.target.value)} placeholder="Test a printed name, e.g. HDFC Life Insurance Co. Ltd." className={`${control} flex-1`} />
-          <Button type="submit" variant="outline">Test</Button>
-        </form>
-        {result && (
-          <div className="text-[13px] text-slate-700">
-            {result.insurer ? <p>Resolves to <strong>{result.insurer.legalName}</strong> (High confidence, chosen automatically).</p> : result.candidates.length ? <p>Not chosen automatically. Possible: {result.candidates.map((c) => `${c.legalName} (${c.confidence})`).join('; ')}.</p> : <p>No match: a client would be offered to add it as a new company.</p>}
-          </div>
-        )}
-      </Card>
       <Card className="p-0 overflow-x-auto">
-        <table className="w-full text-left text-[13px] whitespace-nowrap">
+        <table className="ins-table w-full text-left text-[13px] whitespace-nowrap">
           <thead className="bg-slate-100/70 text-slate-500 font-semibold border-b border-slate-900/[0.06]">
             <tr><th className="py-3 px-4">Insurer</th><th className="py-3 px-4">Legal name</th><th className="py-3 px-4">Group</th><th className="py-3 px-4">Licence type</th><th className="py-3 px-4">Aliases</th><th className="py-3 px-4">Status</th><th className="py-3 px-4" /></tr>
           </thead>
           <tbody className="divide-y divide-slate-900/[0.06]">
-            {shown.map((i) => (
+            {pageRows.map((i) => (
               <tr key={i.id} className={cn(!i.active && 'opacity-60')}>
                 <td className="py-3 px-4"><span className="font-semibold text-slate-900">{i.displayName}</span><span className="block font-mono text-[12px] text-slate-500">{i.code}</span></td>
                 <td className="py-3 px-4">{i.legalName}</td>
@@ -165,6 +144,7 @@ function InsurersTab({ insurers, groups, reload }: { insurers: Insurer[]; groups
           </tbody>
         </table>
       </Card>
+      <Pagination {...pager} pageSizeOptions={[25, 50, 100]} itemLabel={shown.length === 1 ? 'insurer' : 'insurers'} />
       <InsurerModal insurer={editing} groups={groups} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); reload(); }} />
     </div>
   );
@@ -200,11 +180,11 @@ function InsurerModal({ insurer, groups, onClose, onSaved }: { insurer: Insurer 
   return (
     <Modal isOpen={!!insurer} onClose={onClose} title={isNew ? 'Add legal insurer' : `Edit ${(insurer as Insurer | null)?.displayName ?? ''}`} maxWidth="xl">
       <form onSubmit={save} className="space-y-3">
-        <Input label="Display name" value={v.displayName} onChange={(e) => setV({ ...v, displayName: e.target.value, code: isNew && !codeTouched ? suggestCode(e.target.value, 'upper') : v.code })} placeholder="HDFC Life" helperText="Short name shown in lists." />
-        {isNew && <Input label="Code" value={v.code} onChange={(e) => { setCodeTouched(true); setV({ ...v, code: e.target.value }); }} placeholder="e.g. HDFC_LIFE" helperText={CODE_HELP} />}
-        <Input label="Legal name" value={v.legalName} onChange={(e) => setV({ ...v, legalName: e.target.value })} placeholder="HDFC Life Insurance Company Limited" helperText="Full registered name, as printed on policies." />
+        <Input label="Display name" required value={v.displayName} onChange={(e) => setV({ ...v, displayName: e.target.value, code: isNew && !codeTouched ? suggestCode(e.target.value, 'upper') : v.code })} placeholder="HDFC Life" helperText="Short name shown in lists." />
+        {isNew && <Input label="Code" required value={v.code} onChange={(e) => { setCodeTouched(true); setV({ ...v, code: e.target.value }); }} placeholder="e.g. HDFC_LIFE" helperText={CODE_HELP} />}
+        <Input label="Legal name" required value={v.legalName} onChange={(e) => setV({ ...v, legalName: e.target.value })} placeholder="HDFC Life Insurance Company Limited" helperText="Full registered name, as printed on policies." />
         <div className="grid grid-cols-2 gap-3">
-          <label className="text-[13px] font-semibold text-slate-600">Licence type<Dropdown value={v.category} onChange={(e) => setV({ ...v, category: e.target.value })} className={`${control} mt-1.5 w-full`}>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</Dropdown><span className="mt-1 block text-[12px] font-normal text-slate-500">The kind of insurer it is registered as.</span></label>
+          <label className="text-[13px] font-semibold text-slate-600">Licence type<RequiredMark /><Dropdown value={v.category} onChange={(e) => setV({ ...v, category: e.target.value })} className={`${control} mt-1.5 w-full`}>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</Dropdown><span className="mt-1 block text-[12px] font-normal text-slate-500">The kind of insurer it is registered as.</span></label>
           <label className="text-[13px] font-semibold text-slate-600">Brand group<Dropdown value={v.groupId} onChange={(e) => setV({ ...v, groupId: e.target.value })} className={`${control} mt-1.5 w-full`}><option value="">No group</option>{groups.map((g) => <option key={g._id} value={g._id}>{g.name}</option>)}</Dropdown><span className="mt-1 block text-[12px] font-normal text-slate-500">Optional, e.g. HDFC for HDFC Life and HDFC ERGO.</span></label>
         </div>
         <label className="block text-[13px] font-semibold text-slate-600">Other printed names (one per line)<textarea rows={4} value={v.aliases} onChange={(e) => setV({ ...v, aliases: e.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-900/[0.12] px-3 py-2 text-[13.5px] font-normal" /><span className="mt-1 block text-[12px] font-normal text-slate-500">Old or alternate names seen on policy PDFs, e.g. HDFC Standard Life. Used to recognise this insurer.</span></label>
@@ -238,41 +218,44 @@ function GroupsTab({ groups, reload }: { groups: Group[]; reload: () => void }) 
     await api.patch(`/v1/platform/masters/groups/${g._id}`, { active: !g.active });
     reload();
   };
+  const { pageRows: groupRows, pager: groupPager } = usePagedRows(groups, 25);
   return (
     <div className="space-y-4">
       <Card className="p-4">
-        <form onSubmit={add} className="flex flex-col sm:flex-row gap-2">
-          <input aria-label="Group name" value={name} onChange={(e) => { setName(e.target.value); if (!codeTouched) setCode(suggestCode(e.target.value, 'upper')); }} placeholder="Brand name, e.g. Aditya Birla" className={`${control} flex-1`} />
-          <input aria-label="Group code" value={code} onChange={(e) => { setCodeTouched(true); setCode(e.target.value); }} placeholder="Code, e.g. ADITYA_BIRLA" className={control} title={CODE_HELP} />
+        <form onSubmit={add} className="flex flex-col sm:flex-row sm:items-start gap-2">
+          <div className="flex-1"><Input aria-label="Group name" required value={name} onChange={(e) => { setName(e.target.value); if (!codeTouched) setCode(suggestCode(e.target.value, 'upper')); }} placeholder="Brand name, e.g. Aditya Birla" /></div>
+          <div className="sm:w-56"><Input aria-label="Group code" required value={code} onChange={(e) => { setCodeTouched(true); setCode(e.target.value); }} placeholder="Code, e.g. ADITYA_BIRLA" title={CODE_HELP} /></div>
           <Button type="submit"><Plus className="w-4 h-4 mr-1.5" />Add group</Button>
         </form>
         <p className="mt-2 text-[12px] text-slate-500">{CODE_HELP}</p>
         {error && <p role="alert" className="mt-2 text-[13px] text-rose-700">{error}</p>}
       </Card>
       <Card className="p-0 overflow-x-auto">
-        <table className="w-full text-left text-[13px]">
+        <table className="ins-table w-full text-left text-[13px]">
           <thead className="bg-slate-100/70 text-slate-500 font-semibold border-b border-slate-900/[0.06]"><tr><th className="py-3 px-4">Group</th><th className="py-3 px-4">Code</th><th className="py-3 px-4 text-right">Legal insurers</th><th className="py-3 px-4">Status</th><th className="py-3 px-4" /></tr></thead>
           <tbody className="divide-y divide-slate-900/[0.06]">
-            {groups.map((g) => (
+            {groupRows.map((g) => (
               <tr key={g._id}><td className="py-3 px-4 font-semibold">{g.name}</td><td className="py-3 px-4 font-mono">{g.code}</td><td className="py-3 px-4 text-right">{g.insurerCount}</td><td className="py-3 px-4"><Badge variant={g.active ? 'success' : 'neutral'}>{g.active ? 'Active' : 'Inactive'}</Badge></td><td className="py-3 px-4"><Button size="sm" variant="outline" onClick={() => toggle(g)}>{g.active ? 'Deactivate' : 'Activate'}</Button></td></tr>
             ))}
           </tbody>
         </table>
       </Card>
+      <Pagination {...groupPager} pageSizeOptions={[25, 50, 100]} itemLabel={groups.length === 1 ? 'group' : 'groups'} />
     </div>
   );
 }
 
 function TypesTab({ types, reload }: { types: IType[]; reload: () => void }) {
   const [editing, setEditing] = useState<IType | 'new' | null>(null);
+  const { pageRows: typeRows, pager: typePager } = usePagedRows(types, 25);
   return (
     <div className="space-y-4">
       <div className="flex justify-end"><Button onClick={() => setEditing('new')}><Plus className="w-4 h-4 mr-1.5" />Add insurance type</Button></div>
       <Card className="p-0 overflow-x-auto">
-        <table className="w-full text-left text-[13px]">
+        <table className="ins-table w-full text-left text-[13px]">
           <thead className="bg-slate-100/70 text-slate-500 font-semibold border-b border-slate-900/[0.06]"><tr><th className="py-3 px-4">Type</th><th className="py-3 px-4">Form</th><th className="py-3 px-4">Sub-types</th><th className="py-3 px-4">Aliases</th><th className="py-3 px-4">Status</th><th className="py-3 px-4" /></tr></thead>
           <tbody className="divide-y divide-slate-900/[0.06]">
-            {types.map((t) => (
+            {typeRows.map((t) => (
               <tr key={t._id} className={cn(!t.active && 'opacity-60')}>
                 <td className="py-3 px-4"><span className="font-semibold text-slate-900">{t.name}</span><span className="block font-mono text-[12px] text-slate-500">{t.code}</span></td>
                 <td className="py-3 px-4">{t.formType}{t.category ? ` · identified as “${t.category}”` : ''}</td>
@@ -285,6 +268,7 @@ function TypesTab({ types, reload }: { types: IType[]; reload: () => void }) {
           </tbody>
         </table>
       </Card>
+      <Pagination {...typePager} pageSizeOptions={[25, 50, 100]} itemLabel={types.length === 1 ? 'insurance type' : 'insurance types'} />
       <TypeModal type={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); reload(); }} />
     </div>
   );
@@ -337,9 +321,9 @@ function TypeModal({ type, onClose, onSaved }: { type: IType | 'new' | null; onC
     <Modal isOpen={!!type} onClose={onClose} title={isNew ? 'Add insurance type' : `Edit ${(type as IType | null)?.name ?? ''}`} maxWidth="xl">
       <form onSubmit={save} className="space-y-3">
         <div className="grid grid-cols-2 gap-3">
-          <Input label="Name" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value, code: isNew && !codeTouched ? suggestCode(e.target.value, 'pascal') : v.code })} placeholder="Cyber Insurance" helperText="Shown to clients in the policy form." />
-          {isNew && <Input label="Code" value={v.code} onChange={(e) => { setCodeTouched(true); setV({ ...v, code: e.target.value }); }} placeholder="e.g. Cyber" helperText={CODE_HELP} />}
-          {isNew && <label className="text-[13px] font-semibold text-slate-600">Policy form<Dropdown value={v.formType} onChange={(e) => setV({ ...v, formType: e.target.value })} className={`${control} mt-1.5 w-full`}>{FORMS.map((f) => <option key={f}>{f}</option>)}</Dropdown><span className="mt-1 block text-[12px] font-normal text-slate-500">Which policy screen it opens. No special screen? Choose Other.</span></label>}
+          <Input label="Name" required value={v.name} onChange={(e) => setV({ ...v, name: e.target.value, code: isNew && !codeTouched ? suggestCode(e.target.value, 'pascal') : v.code })} placeholder="Cyber Insurance" helperText="Shown to clients in the policy form." />
+          {isNew && <Input label="Code" required value={v.code} onChange={(e) => { setCodeTouched(true); setV({ ...v, code: e.target.value }); }} placeholder="e.g. Cyber" helperText={CODE_HELP} />}
+          {isNew && <label className="text-[13px] font-semibold text-slate-600">Policy form<RequiredMark /><Dropdown value={v.formType} onChange={(e) => setV({ ...v, formType: e.target.value })} className={`${control} mt-1.5 w-full`}>{FORMS.map((f) => <option key={f}>{f}</option>)}</Dropdown><span className="mt-1 block text-[12px] font-normal text-slate-500">Which policy screen it opens. No special screen? Choose Other.</span></label>}
           {isOtherForm && !isCatchAll && (
             <Input label="Identified as" required value={v.category} onChange={(e) => setV({ ...v, category: e.target.value })} placeholder="e.g. Cyber" helperText="Types on the Other form share one screen; this tells their policies apart." />
           )}
@@ -374,5 +358,39 @@ function TypeModal({ type, onClose, onSaved }: { type: IType | 'new' | null; onC
         <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" isLoading={saving}>Save</Button></div>
       </form>
     </Modal>
+  );
+}
+
+/** The (i) next to the title: how the masters connect to the client panel. Escape or a click outside closes it. */
+function HowItConnects() {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+  return (
+    <span ref={box} className="relative inline-flex">
+      <button type="button" aria-expanded={open} aria-controls="masters-how" aria-label="How this connects to the client panel" title="How this connects to the client panel" onClick={() => setOpen((o) => !o)} className="grid h-7 w-7 place-items-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-primary-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40">
+        <Info className="h-[18px] w-[18px]" />
+      </button>
+      {open && (
+        <span id="masters-how" role="dialog" aria-label="How this connects to the client panel" className="absolute left-0 top-9 z-40 block w-[min(26rem,calc(100vw-2rem))] rounded-2xl bg-white p-4 text-left text-[13px] font-normal tracking-normal text-slate-600 shadow-lift ins-fade-in">
+          <span className="mb-1.5 flex items-start justify-between gap-2">
+            <span className="font-semibold text-slate-900">How this connects to the client panel</span>
+            <button type="button" aria-label="Close" onClick={() => setOpen(false)} className="-mr-1 -mt-1 rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"><X className="h-4 w-4" /></button>
+          </span>
+          <span className="block">Each client keeps its own list of insurance companies (and their plans). Every entry is matched to one legal insurer here, so “HDFC Life Ins. Co. Ltd.” and “HDFC Life” count as the same insurer.</span>
+          <span className="mt-2 block">Insurance types and sub-types defined here are the choices in every client’s policy form, and are used to recognise uploaded policy PDFs. Nothing is ever deleted: deactivate instead.</span>
+        </span>
+      )}
+    </span>
   );
 }

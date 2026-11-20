@@ -296,6 +296,45 @@ body {
 }
 
 @layer components {
+  /*
+   * Tables (.ins-table on <table>): one header band, one row height, hairline separators, a soft
+   * row hover, numbers right-aligned with even digits. Cells keep their py-3 px-4 padding;
+   * same rules as the client app.
+   */
+  .ins-table {
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  .ins-table thead th {
+    background: rgb(var(--c-slate-100));
+    color: rgb(var(--c-slate-500));
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    vertical-align: middle;
+    border-bottom: 1px solid var(--line-2);
+  }
+  .ins-table tbody td {
+    vertical-align: middle;
+    border-top: 1px solid var(--line);
+  }
+  .ins-table tbody tr:first-child td {
+    border-top: 0;
+  }
+  .ins-table tbody tr {
+    transition: background-color 0.12s ease;
+  }
+  .ins-table tbody tr:hover {
+    background: rgb(var(--c-slate-100) / 0.6);
+  }
+  .ins-table tbody tr[aria-hidden='true']:hover,
+  .ins-table tbody tr:only-child:hover {
+    background: transparent;
+  }
+  .ins-table .text-right {
+    font-variant-numeric: tabular-nums;
+  }
+
   .ins-card,
   .ins-glass {
     background: rgb(var(--c-white));

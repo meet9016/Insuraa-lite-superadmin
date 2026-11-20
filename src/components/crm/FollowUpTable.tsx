@@ -83,7 +83,7 @@ export function FollowUpTable({ items, loading, error, onRetry, onChanged, onAct
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-left text-[13px] text-slate-600">
+      <table className="ins-table w-full text-left text-[13px] text-slate-600">
         <thead className="bg-slate-100/70 text-slate-500 font-semibold text-[12.5px] border-b border-slate-900/[0.06]">
           <tr>
             <th className="px-5 py-3">Client</th>
