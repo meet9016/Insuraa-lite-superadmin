@@ -227,7 +227,7 @@ function TenantsList() {
             <div className="flex items-start gap-2 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs">
               <CheckCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>
-                <strong>{created.companyName}</strong> was created. An invitation was {created.emailStatus === 'SENT' ? 'emailed' : 'prepared (email delivery is not configured or failed: resend it from the client page)'} to <strong data-testid="created-email">{created.email}</strong>.
+                <strong>{created.companyName}</strong> was created. An invitation was {created.emailStatus === 'SENT' ? 'emailed' : created.emailStatus === 'QUEUED' ? 'queued for email (it is sent within moments)' : 'prepared, but the email could not be sent (check the SMTP settings, then resend it from the client page)'} to <strong data-testid="created-email">{created.email}</strong>.
               </span>
             </div>
             <p className="text-xs text-slate-600">

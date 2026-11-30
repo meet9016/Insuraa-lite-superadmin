@@ -13,7 +13,8 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, Users, Building2, Server, CreditCard, Settings, LogOut, Shield, Cog, Cloud, X, Library, CalendarClock, BadgeCheck } from 'lucide-react';
+import { LayoutDashboard, Users, Building2, Server, CreditCard, Settings, LogOut, Cog, Cloud, X, Library, CalendarClock, BadgeCheck } from 'lucide-react';
+import { BrandLockup } from '../brand/BrandArt';
 import { useAuth } from '@/context/AuthContext';
 import { cn, STAFF_ROLE_LABELS } from '@/lib/utils';
 import { isStaff } from '@/lib/roles';
@@ -94,12 +95,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       >
         <div className="flex items-center justify-between px-5 pt-6 pb-2">
           <Link href="/" className="flex items-center gap-2.5 rounded-xl" onClick={onClose}>
-            <span className="w-9 h-9 rounded-[11px] bg-primary-600 text-white flex items-center justify-center">
-              <Shield className="w-[18px] h-[18px]" />
-            </span>
-            <span className="text-[19px] font-bold tracking-tight text-slate-900">
-              Insuraa<span className="ml-1 align-middle text-[12px] font-bold text-primary-700 bg-primary-50 px-1.5 py-0.5 rounded-full">Admin</span>
-            </span>
+            <BrandLockup size={36} label="Admin" priority />
           </Link>
           <button type="button" onClick={onClose} aria-label="Close menu" className="lg:hidden rounded-lg p-1.5 text-slate-500 hover:bg-slate-100">
             <X className="w-5 h-5" />
