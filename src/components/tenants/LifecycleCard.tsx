@@ -41,14 +41,16 @@ const STEP_TEXT: Record<string, string> = {
 
 /** One audit entry in plain words (codes and step names come from the backend). */
 const describe = (e: AuditEntry): { text: string; tone: 'ok' | 'bad' | 'info' } => {
-  const md = e.metadata as { step?: string; next?: string; errorCode?: string; attempts?: number; willRetry?: boolean; members?: number; accountsRemoved?: number };
+  const md = e.metadata as { step?: string; next?: string; errorCode?: string; attempts?: number; willRetry?: boolean; members?: number; accountsRemoved?: number; atlas?: { status?: number; code?: string; operation?: string } };
+  // Atlas's own reason, e.g. "Atlas 403 IP_ADDRESS_NOT_ON_ACCESS_LIST on GET /groups/:id".
+  const atlasReason = md.atlas ? ` · Atlas ${[md.atlas.status, md.atlas.code].filter(Boolean).join(' ')}${md.atlas.operation ? ` on ${md.atlas.operation}` : ''}` : '';
   switch (e.action) {
     case 'tenant.deletion.requested':
       return { text: 'Deletion confirmed (company name typed)', tone: 'info' };
     case 'tenant.deletion.step_completed':
       return { text: `Done: ${STEP_TEXT[md.step ?? ''] ?? md.step}`, tone: 'ok' };
     case 'tenant.deletion.step_failed':
-      return { text: `Failed: ${STEP_TEXT[md.step ?? ''] ?? md.step} — ${md.errorCode ?? 'error'} (attempt ${md.attempts ?? '?'}${md.willRetry ? ', retrying automatically' : ', stopped'})`, tone: 'bad' };
+      return { text: `Failed: ${STEP_TEXT[md.step ?? ''] ?? md.step} — ${md.errorCode ?? 'error'} (attempt ${md.attempts ?? '?'}${md.willRetry ? ', retrying automatically' : ', stopped'})${atlasReason}`, tone: 'bad' };
     case 'tenant.deletion.retried':
       return { text: 'Retry requested', tone: 'info' };
     case 'tenant.deletion.access_removed':
@@ -173,6 +175,11 @@ export const LifecycleCard: React.FC<{ detail: TenantDetail; onChanged: () => Pr
             </p>
             {deletion.requestedAt && <p className="text-slate-500">Requested {formatDateTime(deletion.requestedAt)}</p>}
             {deletion.errorCode && <p className={stopped ? 'text-rose-600' : 'text-amber-600'}>{deletion.errorCode}{deletion.attempts ? ` (attempt ${deletion.attempts})` : ''}{stopped ? ' — stopped, waiting for you' : ' — retrying automatically'}</p>}
+            {stopped && (deletion.errorCode === 'ATLAS_FORBIDDEN' || deletion.errorCode === 'ATLAS_UNAUTHORIZED') && (
+              <p className="text-slate-600" data-testid="deletion-atlas-hint">
+                Atlas refused the request. Check in Atlas that the service account still has the Organization Owner (or Project Creator) role on this organization and that this server&apos;s IP address is on the service account&apos;s API access list, then press Retry deletion. The Atlas reason is in the audit trail below.
+              </p>
+            )}
             {deleting && !workerAvailable && (
               <p className="flex items-start gap-1.5 text-amber-700" data-testid="deletion-no-worker">
                 <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" /> No background worker is running right now. The deletion is saved and continues as soon as a worker runs again (RUN_JOBS=true and PROVISIONING_MODE=mock or atlas on a server).
