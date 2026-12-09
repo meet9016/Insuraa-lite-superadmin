@@ -33,7 +33,7 @@ const When = ({ at, empty }: { at?: string | null; empty: string }) =>
     <span className="text-slate-400">{empty}</span>
   );
 
-export function EngagementCard({ activity, crm, assignedStaff, onAssign }: { activity: ClientActivity; crm: ClientCrmSummary; assignedStaff: StaffRef | null; onAssign?: () => void }) {
+export function EngagementCard({ activity, crm, assignedStaff, onAssign, deleted = false }: { activity: ClientActivity; crm: ClientCrmSummary; assignedStaff: StaffRef | null; onAssign?: () => void; deleted?: boolean }) {
   const overdue = !!crm.nextFollowUpAt && new Date(crm.nextFollowUpAt).getTime() < Date.now();
   const variant = activityVariant(activity.lastActiveAt);
   return (
@@ -42,7 +42,9 @@ export function EngagementCard({ activity, crm, assignedStaff, onAssign }: { act
         <span className="flex items-center gap-2">
           <Activity className="w-4 h-4 text-primary-600" /> Sales &amp; engagement
         </span>
-        {!activity.lastActiveAt && !activity.lastLoginAt ? (
+        {deleted ? (
+          <Badge variant="neutral">Client deleted</Badge>
+        ) : !activity.lastActiveAt && !activity.lastLoginAt ? (
           <Badge variant="neutral">Never logged in</Badge>
         ) : (
           <Badge variant={variant === 'neutral' ? 'neutral' : variant}>{variant === 'success' ? 'Active' : variant === 'warning' ? 'Quiet' : 'Inactive'}</Badge>

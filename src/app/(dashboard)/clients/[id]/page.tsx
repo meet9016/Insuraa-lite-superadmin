@@ -154,12 +154,12 @@ function StaffClient() {
 
       {tab === 'overview' && (
         <div className="space-y-5">
-          <EngagementCard activity={client.activity} crm={client.crm} assignedStaff={client.assignedStaff} />
+          <EngagementCard activity={client.activity} crm={client.crm} assignedStaff={client.assignedStaff} deleted={client.lifecycleState === 'DELETED'} />
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
             <Card>
               <CardHeader><h3>Primary contact</h3></CardHeader>
               <CardContent className="space-y-2 text-xs">
-                <Row label="Name">{client.owner?.name ?? 'Invitation pending'}</Row>
+                <Row label="Name">{client.owner?.name ?? (client.lifecycleState === 'DELETED' ? 'Removed (client deleted)' : 'Invitation pending')}</Row>
                 <Row label="Email">{email ? <a className="hover:text-primary-600" href={`mailto:${email}`}>{email}</a> : '—'}</Row>
                 <Row label="Phone">{phone ? <a className="hover:text-primary-600" href={`tel:${phone.replace(/\s/g, '')}`}>{phone}</a> : '—'}</Row>
               </CardContent>

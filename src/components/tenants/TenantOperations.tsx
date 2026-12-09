@@ -26,7 +26,8 @@ import { useConfirm } from '@/components/ui/ConfirmDialog';
 import { LoadingBlock } from '@/components/ui/States';
 
 /** section: 'infrastructure' (workspace + provisioning jobs), 'people' (members + invitations) or both. */
-export const TenantOperations: React.FC<{ tenantId: string; section?: 'all' | 'infrastructure' | 'people' }> = ({ tenantId, section = 'all' }) => {
+/** lifecycleState: the client's state, so a deleted client's workspace reads "Database deleted". */
+export const TenantOperations: React.FC<{ tenantId: string; section?: 'all' | 'infrastructure' | 'people'; lifecycleState?: string }> = ({ tenantId, section = 'all', lifecycleState }) => {
   const confirm = useConfirm();
   const show = (part: 'infrastructure' | 'people') => section === 'all' || section === part;
   const [infra, setInfra] = useState<TenantInfrastructure | null>(null);
@@ -96,7 +97,7 @@ export const TenantOperations: React.FC<{ tenantId: string; section?: 'all' | 'i
         <CardHeader className="flex flex-row items-center justify-between">
           <span className="flex items-center gap-2 font-semibold text-slate-900"><Server className="w-4 h-4 text-primary-600" />Infrastructure</span>
           <div className="flex items-center gap-2">
-            {infra && <Badge variant={workspaceVariant(infra.workspaceStatus)}>{workspaceLabel(infra.workspaceStatus)}</Badge>}
+            {infra && <Badge variant={workspaceVariant(infra.workspaceStatus, lifecycleState)}>{workspaceLabel(infra.workspaceStatus, lifecycleState)}</Badge>}
             <button onClick={() => load()} className="p-1.5 text-slate-400 hover:text-slate-700" title="Refresh"><RefreshCw className="w-4 h-4" /></button>
           </div>
         </CardHeader>
