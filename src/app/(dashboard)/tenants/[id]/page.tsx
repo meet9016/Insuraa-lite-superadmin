@@ -201,7 +201,7 @@ function TenantDetailView() {
 
       {tab === 'overview' && (
         <div className="space-y-5">
-          <EngagementCard activity={detail.activity} crm={detail.crm} assignedStaff={detail.crm.assignedStaff} onAssign={() => { setError(null); setDialog('assign'); }} />
+          <EngagementCard activity={detail.activity} crm={detail.crm} assignedStaff={detail.crm.assignedStaff} deleted={state === 'DELETED'} onAssign={state === 'DELETED' ? undefined : () => { setError(null); setDialog('assign'); }} />
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
             <Card>
               <CardHeader><h3>Plan &amp; usage</h3></CardHeader>
@@ -217,7 +217,7 @@ function TenantDetailView() {
             <Card>
               <CardHeader><h3>Primary contact</h3></CardHeader>
               <CardContent className="space-y-2 text-xs">
-                <Row label="Name" value={owner?.name ?? 'Invitation pending'} />
+                <Row label="Name" value={owner?.name ?? (state === 'DELETED' ? 'Removed (client deleted)' : 'Invitation pending')} />
                 <Row label="Email" value={owner?.email} />
                 <Row label="Phone" value={owner?.phone || tenant.contact?.phone || '—'} />
               </CardContent>
@@ -236,7 +236,7 @@ function TenantDetailView() {
 
       {tab === 'notes' && <ActivityNotes clientId={id} clientName={tenant.name} onChanged={() => { load(); }} />}
 
-      {tab === 'users' && <TenantOperations tenantId={id} section="people" />}
+      {tab === 'users' && <TenantOperations tenantId={id} section="people" lifecycleState={state} />}
 
       {tab === 'billing' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -266,7 +266,7 @@ function TenantDetailView() {
         </div>
       )}
 
-      {tab === 'infrastructure' && <TenantOperations tenantId={id} section="infrastructure" />}
+      {tab === 'infrastructure' && <TenantOperations tenantId={id} section="infrastructure" lifecycleState={state} />}
 
       <AssignStaffModal
         isOpen={dialog === 'assign'}

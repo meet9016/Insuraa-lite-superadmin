@@ -183,7 +183,9 @@ export function ClientsTable({
                 )}
                 <td className="px-5 py-3.5 min-w-[220px]">
                   <Link href={r.href} className="font-semibold text-slate-900 hover:text-primary-600">{r.name}</Link>
-                  {r.owner ? (
+                  {r.lifecycleState === 'DELETED' ? (
+                    <p className="text-[12px] text-slate-400 mt-0.5">Client deleted · access removed</p>
+                  ) : r.owner ? (
                     <p className="text-[12px] text-slate-500 mt-0.5">
                       {r.owner.name} · <a href={`mailto:${r.owner.email}`} className="hover:text-primary-600">{r.owner.email}</a>
                     </p>
@@ -206,7 +208,10 @@ export function ClientsTable({
                   {r.usage && <p className="text-[12px] text-slate-400">{r.usage}</p>}
                 </td>
                 <td className="px-5 py-3.5 whitespace-nowrap text-[13px]">
-                  {admin && onAssign ? (
+                  {r.lifecycleState === 'DELETED' ? (
+                    // A deleted client can't be assigned (the server refuses it too).
+                    <span className="text-slate-400">{r.assignedStaff?.name ?? '—'}</span>
+                  ) : admin && onAssign ? (
                     <button type="button" onClick={() => onAssign(r)} className="group text-left" title="Assign or reassign">
                       {r.assignedStaff ? (
                         <>
@@ -226,14 +231,14 @@ export function ClientsTable({
                   )}
                 </td>
                 <td className="px-5 py-3.5">
-                  <LastActive activity={r.activity} />
+                  {r.lifecycleState === 'DELETED' ? <span className="text-slate-400">—</span> : <LastActive activity={r.activity} />}
                 </td>
                 <td className="px-5 py-3.5">
-                  <FollowUpCell crm={r.crm} />
+                  {r.lifecycleState === 'DELETED' ? <span className="text-slate-400">—</span> : <FollowUpCell crm={r.crm} />}
                 </td>
                 {admin && (
                   <td className="px-5 py-3.5">
-                    <Badge variant={workspaceVariant(r.workspace ?? undefined)}>{workspaceLabel(r.workspace)}</Badge>
+                    <Badge variant={workspaceVariant(r.workspace ?? undefined, r.lifecycleState)}>{workspaceLabel(r.workspace, r.lifecycleState)}</Badge>
                   </td>
                 )}
               </tr>

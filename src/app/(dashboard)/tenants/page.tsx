@@ -204,7 +204,7 @@ function TenantsList() {
           <p className="text-xs font-semibold text-slate-500">Company</p>
           <Input label="Company name" required minLength={2} value={form.companyName} onChange={(e) => setForm({ ...form, companyName: e.target.value })} placeholder="e.g. Shah Insurance Brokers" />
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <Input label="Company phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="Optional" />
+            <Input label="Company phone" type="tel" inputMode="numeric" maxLength={14} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="10-digit mobile (optional)" />
             <Input label="GST number" value={form.gstNumber} onChange={(e) => setForm({ ...form, gstNumber: e.target.value })} placeholder="Optional" />
             <Input label="Trial days (1-90, starts when the workspace is ready)" type="number" min={1} max={90} required value={form.trialDays} onChange={(e) => setForm({ ...form, trialDays: e.target.value })} />
           </div>

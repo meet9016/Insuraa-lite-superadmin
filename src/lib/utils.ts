@@ -67,8 +67,14 @@ export function tenantStatusVariant(state?: string): 'success' | 'info' | 'warni
 /** "TRIAL_EXPIRED" -> "Trial expired". */
 export const stateLabel = (state?: string | null): string => (state ? state.charAt(0) + state.slice(1).replace(/_/g, ' ').toLowerCase() : '—');
 
+/** A deleted (or being deleted) client's workspace is described by that, not by its infra status. */
+const removalLabel = (lifecycleState?: string | null) =>
+  lifecycleState === 'DELETED' ? 'Database deleted' : lifecycleState === 'DELETION_IN_PROGRESS' ? 'Deleting database' : null;
+
 /** Badge colour for a workspace (infrastructure) or provisioning job status. */
-export function workspaceVariant(status?: string): 'success' | 'info' | 'warning' | 'danger' | 'neutral' {
+export function workspaceVariant(status?: string, lifecycleState?: string | null): 'success' | 'info' | 'warning' | 'danger' | 'neutral' {
+  if (lifecycleState === 'DELETED') return 'neutral';
+  if (lifecycleState === 'DELETION_IN_PROGRESS') return 'warning';
   switch (status) {
     case 'READY':
     case 'COMPLETED':
@@ -86,8 +92,13 @@ export function workspaceVariant(status?: string): 'success' | 'info' | 'warning
   }
 }
 
-/** A workspace (database) status in plain words, e.g. LEGACY_SHARED -> "Shared database". */
-export function workspaceLabel(status?: string | null): string {
+/**
+ * A workspace (database) status in plain words, e.g. LEGACY_SHARED -> "Shared database". Pass the
+ * client's lifecycle state: a deleted client shows "Database deleted", not "Own database not created".
+ */
+export function workspaceLabel(status?: string | null, lifecycleState?: string | null): string {
+  const removal = removalLabel(lifecycleState);
+  if (removal) return removal;
   switch (status ?? 'LEGACY_SHARED') {
     case 'LEGACY_SHARED':
       return 'Shared database';
