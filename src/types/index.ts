@@ -473,3 +473,34 @@ export interface StaffMember {
   createdAt: string;
   workload: StaffWorkload;
 }
+
+export interface PlatformPaymentItem {
+  id: string;
+  orderId: string | null;
+  source: 'razorpay' | 'manual' | 'stripe';
+  checkoutMode: 'external' | 'admin' | 'manual';
+  tenantId: string | null;
+  tenantName: string | null;
+  customerName: string | null;
+  customerEmail: string | null;
+  customerPhone: string | null;
+  planId: string | null;
+  planName: string | null;
+  interval: string | null;
+  amountInPaise: number;
+  currency: string;
+  status: string;
+  method: string | null;
+  description: string | null;
+  errorDescription: string | null;
+  dateIso: string;
+}
+
+export interface PlatformPaymentSummary {
+  totalCount: number;
+  paidCount: number;
+  failedCount: number;
+  pendingCount: number;
+  refundedCount: number;
+  totalRevenuePaise: number;
+}
