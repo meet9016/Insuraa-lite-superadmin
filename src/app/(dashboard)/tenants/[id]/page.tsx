@@ -37,6 +37,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { TenantOperations } from '@/components/tenants/TenantOperations';
 import { LifecycleCard } from '@/components/tenants/LifecycleCard';
+import { PaymentsList } from '@/components/tenants/PaymentsTable';
 import { EngagementCard } from '@/components/crm/EngagementCard';
 import { ActivityNotes } from '@/components/crm/ActivityNotes';
 import { AssignStaffModal } from '@/components/crm/AssignStaffModal';
@@ -129,7 +130,7 @@ function TenantDetailView() {
     return <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm">{loadError}</div>;
   }
 
-  const { tenant, owner, lifecycle, trialSummary, subscriptions, payments } = detail;
+  const { tenant, owner, lifecycle, trialSummary, subscriptions } = detail;
   const state = lifecycle.storedState;
   // Which actions the backend allows in this state (it re-checks every one).
   const canExtend = ['ACTIVE_TRIAL', 'TRIAL_EXPIRING', 'TRIAL_EXPIRED', 'CLEANUP_ELIGIBLE'].includes(state) && !!lifecycle.trialStartedAt;
@@ -239,7 +240,7 @@ function TenantDetailView() {
       {tab === 'users' && <TenantOperations tenantId={id} section="people" lifecycleState={state} />}
 
       {tab === 'billing' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div className="space-y-5">
           <Card>
             <CardHeader><h3>Subscriptions</h3></CardHeader>
             <SimpleTable
@@ -248,14 +249,7 @@ function TenantDetailView() {
               empty="No subscriptions yet."
             />
           </Card>
-          <Card>
-            <CardHeader><h3>Payments</h3></CardHeader>
-            <SimpleTable
-              head={['Amount', 'Status', 'Date', 'Note']}
-              rows={payments.map((p) => [formatPaise(p.amountInPaise), p.status, formatDate(p.paidAt ?? p.createdAt), p.note || '—'])}
-              empty="No payments yet."
-            />
-          </Card>
+          <PaymentsList tenantId={id} compact />
         </div>
       )}
 

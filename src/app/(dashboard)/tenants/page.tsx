@@ -15,6 +15,7 @@
 
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Building2, Plus, CheckCircle, UserPlus, X } from 'lucide-react';
 import api, { getErrorMessage } from '@/lib/api';
 import { StaffRef, Tenant } from '@/types';
@@ -22,10 +23,14 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
+import { Tabs, TabItem } from '@/components/ui/Tabs';
 import { ClientFilters, useClientFilters } from '@/components/crm/ClientFilters';
 import { ClientsTable, ClientRowView, toRowFromTenant } from '@/components/crm/ClientsTable';
 import { AssignStaffModal } from '@/components/crm/AssignStaffModal';
+import { PaymentsList } from '@/components/tenants/PaymentsTable';
 import { Pagination } from '@/components/ui/Pagination';
+
+type TenantsTab = 'clients' | 'payments';
 
 const emptyForm = { companyName: '', phone: '', gstNumber: '', ownerName: '', ownerEmail: '', trialDays: '7' };
 const PAGE_SIZE = 20;
@@ -47,6 +52,19 @@ export default function TenantsPage() {
 }
 
 function TenantsList() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const tab: TenantsTab = searchParams.get('tab') === 'payments' ? 'payments' : 'clients';
+  const setTab = (next: TenantsTab) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (next === 'clients') params.delete('tab');
+    else params.set('tab', next);
+    const qs = params.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  };
+  const [paymentsTotal, setPaymentsTotal] = useState<number | undefined>(undefined);
+
   const { filters, update, query, active } = useClientFilters();
   const [rows, setRows] = useState<ClientRowView[]>([]);
   const [loading, setLoading] = useState(true);
@@ -122,6 +140,11 @@ function TenantsList() {
     }
   };
 
+  const tabItems: TabItem<TenantsTab>[] = [
+    { value: 'clients', label: 'Clients', count: total > 0 ? total : undefined },
+    { value: 'payments', label: 'Payments', count: paymentsTotal },
+  ];
+
   return (
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -130,58 +153,72 @@ function TenantsList() {
             <Building2 className="w-6 h-6 text-primary-600" />
             <span>Clients</span>
           </h1>
-          <p className="text-xs text-slate-500 mt-1">Every company using Insuraa: plan, who looks after it, and when it last used the software.</p>
+          <p className="text-xs text-slate-500 mt-1">
+            {tab === 'payments'
+              ? 'Every payment made via Razorpay checkout or recorded manually for Insuraa clients.'
+              : 'Every company using Insuraa: plan, who looks after it, and when it last used the software.'}
+          </p>
         </div>
-        <Button
-          onClick={() => {
-            setError(null);
-            setIsCreateOpen(true);
-          }}
-          className="space-x-1.5 shadow-sm"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add Client</span>
-        </Button>
+        {tab === 'clients' && (
+          <Button
+            onClick={() => {
+              setError(null);
+              setIsCreateOpen(true);
+            }}
+            className="space-x-1.5 shadow-sm"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add Client</span>
+          </Button>
+        )}
       </div>
 
-      <Card className="p-4">
-        <ClientFilters filters={filters} update={update} active={active} staffOptions={staffOptions} showState />
-      </Card>
+      <Tabs label="Clients sections" items={tabItems} value={tab} onChange={setTab} />
 
-      {notice && (
-        <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs" role="status">
-          <span>{notice}</span>
-          <button onClick={() => setNotice(null)} aria-label="Dismiss"><X className="w-4 h-4" /></button>
-        </div>
-      )}
+      {tab === 'payments' ? (
+        <PaymentsList onTotalChange={setPaymentsTotal} />
+      ) : (
+        <>
+          <Card className="p-4">
+            <ClientFilters filters={filters} update={update} active={active} staffOptions={staffOptions} showState />
+          </Card>
 
-      <Card>
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-b border-slate-900/[0.06] text-xs text-slate-500">
-          <span>{loading ? 'Loading…' : `${total} client${total === 1 ? '' : 's'}`}</span>
-          {selected.size > 0 && (
-            <span className="flex items-center gap-2">
-              <span className="font-semibold text-slate-700">{selected.size} selected</span>
-              <Button size="sm" onClick={() => setAssignFor({ ids: [...selected], label: `${selected.size} selected client${selected.size === 1 ? '' : 's'}`, current: null })}>
-                <UserPlus className="w-3.5 h-3.5 mr-1.5" /> Assign
-              </Button>
-              <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>Clear</Button>
-            </span>
+          {notice && (
+            <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs" role="status">
+              <span>{notice}</span>
+              <button onClick={() => setNotice(null)} aria-label="Dismiss"><X className="w-4 h-4" /></button>
+            </div>
           )}
-        </div>
-        <ClientsTable
-          variant="admin"
-          rows={rows}
-          loading={loading}
-          error={loadError}
-          onRetry={load}
-          selected={selected}
-          onToggle={toggle}
-          onToggleAll={toggleAll}
-          onAssign={(r) => setAssignFor({ ids: [r.id], label: r.name, current: r.assignedStaff?.id ?? null })}
-          emptyText={active ? 'No clients match these filters.' : 'No clients yet.'}
-        />
-        <Pagination className="p-4 border-t border-slate-900/[0.06]" page={page} totalPages={totalPages} total={total} pageSize={PAGE_SIZE} onPageChange={setPage} itemLabel="clients" />
-      </Card>
+
+          <Card>
+            <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-b border-slate-900/[0.06] text-xs text-slate-500">
+              <span>{loading ? 'Loading…' : `${total} client${total === 1 ? '' : 's'}`}</span>
+              {selected.size > 0 && (
+                <span className="flex items-center gap-2">
+                  <span className="font-semibold text-slate-700">{selected.size} selected</span>
+                  <Button size="sm" onClick={() => setAssignFor({ ids: [...selected], label: `${selected.size} selected client${selected.size === 1 ? '' : 's'}`, current: null })}>
+                    <UserPlus className="w-3.5 h-3.5 mr-1.5" /> Assign
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>Clear</Button>
+                </span>
+              )}
+            </div>
+            <ClientsTable
+              variant="admin"
+              rows={rows}
+              loading={loading}
+              error={loadError}
+              onRetry={load}
+              selected={selected}
+              onToggle={toggle}
+              onToggleAll={toggleAll}
+              onAssign={(r) => setAssignFor({ ids: [r.id], label: r.name, current: r.assignedStaff?.id ?? null })}
+              emptyText={active ? 'No clients match these filters.' : 'No clients yet.'}
+            />
+            <Pagination className="p-4 border-t border-slate-900/[0.06]" page={page} totalPages={totalPages} total={total} pageSize={PAGE_SIZE} onPageChange={setPage} itemLabel="clients" />
+          </Card>
+        </>
+      )}
 
       <AssignStaffModal
         isOpen={!!assignFor}
