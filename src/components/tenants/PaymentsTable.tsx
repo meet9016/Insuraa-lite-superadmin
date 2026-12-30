@@ -345,8 +345,8 @@ export function PaymentsList({ tenantId, compact = false, onTotalChange }: Payme
                             {SOURCE_LABEL[p.source]}
                           </Badge>
                           {p.interval && (
-                            <span className="text-[11.5px] text-slate-500 capitalize">
-                              {p.interval === 'year' ? 'Yearly' : p.interval === 'month' ? 'Monthly' : p.interval}
+                            <span className="text-[11.5px] text-slate-500">
+                              {p.interval === 'year' ? 'Yearly' : p.interval === 'month' ? 'Monthly' : p.interval === 'addon' ? 'One-time add-on' : p.interval}
                             </span>
                           )}
                         </div>

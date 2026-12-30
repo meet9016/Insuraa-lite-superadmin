@@ -70,7 +70,9 @@ function buildDescription(payment: PlatformPaymentItem): string {
       ? 'Yearly'
       : payment.interval === 'month'
         ? 'Monthly'
-        : payment.interval || '';
+        : payment.interval === 'addon'
+          ? 'One-time add-on'
+          : payment.interval || '';
   if (payment.planName) {
     return `${payment.planName} Plan${intervalLabel ? ` (${intervalLabel})` : ''}`;
   }
